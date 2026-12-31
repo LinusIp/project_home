@@ -57,6 +57,16 @@ node serve.js
 
 The export, the `.blend` file and preview renders are not committed: they are rebuilt from the data.
 
+### Baked light for the explorer
+
+The explorer loads models whose light was computed in Cycles (`models/`): for each part a Draco `.glb`, a light map (`.webp`, plus a half-size `-s.webp` for phones) and a small `.json`. If they are missing, or with `explore.html?drawn`, the page draws the villa itself with live lights.
+
+The bake runs on GitHub's machines (`.github/workflows/bake.yml`): push a change to `blender/bake.json` on the `baked-model` branch. It names the parts, the map size, the samples, and optional sizes per part. The workflow exports the model from the explorer, builds the Blender scene and bakes every part in parallel; the results come back as build artifacts. Copy them to `models/` and raise `MODELS` in `explore.js`. To bake one part locally:
+
+```
+blender -b blender/hovli.blend -P blender/bake_web.py -- cut_G --size 2048 --samples 64
+```
+
 ## Pages
 
 - `explore.html` is the interactive 3D explorer: a dusk view of the whole villa, and a furnished cutaway of each level floating on a dark studio backdrop (walls cut at 2.0 m), with water, daylight, electricity, gas and AC overlays, room focus and a cost calculator. It is built live in the browser from the same data (three.js r147). `explore-look.js` holds the procedural materials, the furniture and the 3D-only room dressing (fireplace walls, lamps, pendants, art, the workshop tool wall and the cinema risers); `explore.js` places that dressing per level in `DRESS`.

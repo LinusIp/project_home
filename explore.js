@@ -598,7 +598,7 @@ function boot(i){ if(i < steps.length){ steps[i](); return setTimeout(() => boot
     if(!CUTL[k]) buildCut(k); await new Promise(r => setTimeout(r, 300)); } window.HX_EXPLORER.ready = true; }, 900); }
 /* the built model, for blender/gltf-export.js (explore.html?export writes the villa out for Blender) */
 window.HX_EXPLORER = {scene, CUTL, FULLL, CUT_Y, buildCut, buildFull, state, showLevel, showExterior, focusRoom, renderer, camera, get FX(){ return FX; }, get SITE(){ return SITE; }, get ROOF(){ return ROOF; },
-  /* stand still at a plan point: used by blender/shots.js to photograph the page */
+  /* stand still at a plan point: for checks and photographs of the page */
   view(x, y, h, radius, phi, theta){ flight = null; anims.length = 0; for(const k of Object.keys(CUTL)) CUTL[k].root.position.y = CUT_Y[k]; controls.autoRotate = false; idleT = performance.now() + 1e9; controls.target.copy(P(x,h,y));
     camera.position.copy(controls.target).add(new T.Vector3().setFromSpherical(new T.Spherical(radius, phi, theta))); camera.lookAt(controls.target); controls.update(); }};
 if(EXPORT){ const s = document.createElement('script'); s.src = 'blender/gltf-export.js'; document.body.appendChild(s); }

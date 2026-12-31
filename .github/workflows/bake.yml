@@ -16,10 +16,13 @@ jobs:
     timeout-minutes: 30
     outputs:
       parts: ${{ steps.plan.outputs.parts }}
+      shots: ${{ steps.plan.outputs.shots }}
     steps:
       - uses: actions/checkout@v4
       - id: plan
-        run: echo "parts=$(jq -c .parts blender/bake.json)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "parts=$(jq -c .parts blender/bake.json)" >> "$GITHUB_OUTPUT"
+          echo "shots=$(jq -c '.shots // []' blender/bake.json)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
         with: {node-version: 22}
       - name: Export the model from the explorer
@@ -41,6 +44,7 @@ jobs:
         with: {name: scene, path: "blender/hovli.blend\nblender/villa-extras.json", retention-days: 5}
   bake:
     needs: scene
+    if: needs.scene.outputs.parts != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 330
     strategy:
@@ -60,3 +64,25 @@ jobs:
           test -s models/${{ matrix.part }}.glb
       - uses: actions/upload-artifact@v4
         with: {name: '${{ matrix.part }}', path: models, retention-days: 5}
+  render:
+    needs: scene
+    if: needs.scene.outputs.shots != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        shot: ${{ fromJSON(needs.scene.outputs.shots) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: scene, path: blender}
+      - uses: actions/cache/restore@v4
+        with: {path: '~/blender', key: '${{ env.BLENDER }}', fail-on-cache-miss: true}
+      - run: |
+          sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0 > /dev/null
+          rm -f blender/renders/*
+          ~/blender/blender -b blender/hovli.blend --python-exit-code 1 -P blender/render.py -- $(jq -r '.renderFlags // ""' blender/bake.json) ${{ matrix.shot }} 2>&1 | grep -v "^Fra:\|INFO: Blender create"
+          ls blender/renders/${{ matrix.shot }}*.jpg
+      - uses: actions/upload-artifact@v4
+        with: {name: 'render-${{ matrix.shot }}', path: blender/renders, retention-days: 5}
