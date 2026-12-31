@@ -1,1 +1,1 @@
-{"parts":[],"size":4096,"samples":128,"sizes":{},"shots":["arrival","lobby","family","closet","lounge","terrace","garage","gym"],"renderFlags":"--quick"}
+{"parts":[],"size":4096,"samples":128,"sizes":{},"shots":["arrival","closet","gym","lounge","terrace"],"renderFlags":""}

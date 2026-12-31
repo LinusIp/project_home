@@ -8,7 +8,7 @@ const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const CX = 25, CY = 28;                                   // model-space centre of the house
 const P = (x, h, y) => new T.Vector3(x - CX, h, y - CY);  // plan x/y + height → world
 const CUT = 2.0, FULL = 3.15;                             // cutaway wall height · full storey wall height
-const CUT_Y = {B:0, G:0, F:3.5};                          // where each cutaway sits (the basement is shown on its own)
+const CUT_Y = {B:0, G:0, F:3.5}, STACK_Y = {B:0, G:9, F:18.5};                          // where each cutaway sits (the basement is shown on its own)
 let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const lin = c => new T.Color(c).convertSRGBToLinear();
 const std = (c, r = .8, m = 0) => new T.MeshStandardMaterial({color:lin(c), roughness:r, metalness:m});
@@ -188,7 +188,7 @@ async function loadCut(k){ const b = await HX_BAKED.load('cut_'+k, MODELS, n => 
     const g = new T.Mesh(new T.PlaneGeometry(w-.14,h-.14).rotateX(-Math.PI/2), HILITE); g.position.copy(P(x+w/2,.05,y+h/2)); g.visible = false; g.renderOrder = 3; m.userData.glow = g; root.add(m, g); floors.push(m); }
   CUTL[k] = {root, floors, util:{}, baked:true}; root.visible = false; scene.add(root);
   if(old){ for(let i=anims.length-1;i>=0;i--) if(anims[i].obj===old.root) anims.splice(i,1); scene.remove(old.root); old.root.traverse(o => { if(o.geometry) o.geometry.dispose(); }); }
-  if(state.mode==='cut' && state.level===k){ applyVisibility(); applyUtility(); const r = state.hover || state.focus; state.hover = undefined; setHover(r); } }
+  if(state.mode==='stack' || (state.mode==='cut' && state.level===k)){ applyVisibility(); applyUtility(); const r = state.hover || state.focus; state.hover = undefined; setHover(r); } }
 /* the closed house and its garden at dusk, baked in three parts; the page adds trees, land, water and glows */
 let EXT_BAKED = false;
 async function loadExterior(){ const [site, g, f] = await Promise.all(['ext_site','ext_G','ext_F'].map(p => HX_BAKED.load(p, MODELS, n => finishOf(n==='glassLit' && p!=='ext_site' ? 'glassClear' : n), SMALL)));
@@ -420,33 +420,39 @@ function overview(dur){
   if(state.mode==='ext'){
     if(state.ext==='court') return flyTo({target:P(25,3.4,27), radius:31, phi:1.5, theta:.02}, dur);
     return flyTo({target:P(23.5,1.5,33), radius:frameRadius(PLOT.h*.92), phi:.98, theta:.6}, dur); }
+  if(state.mode==='stack') return flyTo({target:P(24.5,9.2,28), radius:frameRadius(60), phi:1.04, theta:-.7}, dur);
   const c = levelCentre(state.level), top = state.view==='top';
   flyTo({target:P(c.x,CUT_Y[state.level],c.y), radius:frameRadius(c.span*(top ? 1.04 : 1.18)), phi:top ? .001 : D3.phi, theta:top ? 0 : D3.theta}, dur); }
 /* which light is on: baked floors carry their own, and only daylight mode adds the live sun to them */
 const BAKED_EXPOSURE = 1.15, BAKED_EXT_EXPOSURE = 1.0;
-function lighting(){ const ext = state.mode==='ext', C = CUTL[state.level], baked = ext ? EXT_BAKED : !!(C && C.baked), day = !ext && state.util==='daylight', dim = !ext && state.util && !day;
+function lighting(){ const ext = state.mode==='ext', C = CUTL[state.level], baked = ext ? EXT_BAKED : state.mode==='stack' ? Object.values(CUTL).every(q => q.baked) : !!(C && C.baked), day = !ext && state.util==='daylight', dim = !ext && state.util && !day;
   setSun(ext ? 'dusk' : day ? state.sunMode : 'studio'); sun.castShadow = !baked || day; shadows();
   if(window.HX_BAKED){ HX_BAKED.LIGHT.bake.value = day ? .4 : 1; HX_BAKED.LIGHT.live.value = day ? 1 : 0; }
   if(!FX) return; if(FX.baked) FX.baked(baked);
   const e = ext ? (baked ? BAKED_EXT_EXPOSURE : 1) : dim ? .72 : baked ? BAKED_EXPOSURE : CUT_EXPOSURE; if(FX.tone) FX.tone.uniforms.exposure.value = e; else renderer.toneMappingExposure = e; }
 renderer.shadowMap.autoUpdate = false; const shadows = () => { renderer.shadowMap.needsUpdate = true; };   // nothing here moves on its own
 function applyVisibility(){
-  const ext = state.mode==='ext', k = state.level;
+  const ext = state.mode==='ext', all = state.mode==='stack', k = state.level;
   SITE.visible = ext; FULLL.G.root.visible = ext; FULLL.F.root.visible = ext; ROOF.visible = ext;
-  for(const key of Object.keys(CUTL)) CUTL[key].root.visible = !ext && key===k;
+  for(const key of Object.keys(CUTL)) { const r = CUTL[key].root; r.visible = !ext && (all || key===k); if(!anims.some(a => a.obj===r)) r.position.y = (all ? STACK_Y : CUT_Y)[key]; }
   sky.visible = ext; scene.background = ext ? null : BACKDROP; scene.environment = ext ? ENV.dusk : ENV.studio;
   scene.fog.near = ext ? 240 : 1e5; scene.fog.far = ext ? 900 : 2e5;
   lighting();
-  document.querySelectorAll('.levels button').forEach(b => b.setAttribute('aria-pressed', String(!ext && b.dataset.l===k)));
+  document.querySelectorAll('.levels button').forEach(b => b.setAttribute('aria-pressed', String(all ? b.dataset.l==='all' : !ext && b.dataset.l===k)));
   $('bExt').setAttribute('aria-pressed', String(ext && state.ext==='aerial')); $('bCourt').setAttribute('aria-pressed', String(ext && state.ext==='court'));
 }
 function showExterior(which){ state.mode = 'ext'; state.ext = which; state.focus = null; state.util = null; state.roomView = false; $('bRoom').setAttribute('aria-pressed','false');
   setHover(null); applyVisibility(); applyUtility(); renderRooms(); renderMini(); overview(1.8); }
+/* all three floors at once, lifted apart like the exploded picture; a click on a room opens its floor */
+function showStack(){ const entering = state.mode!=='stack'; state.mode = 'stack'; state.focus = null; state.util = null; state.view = 'd3'; state.roomView = false; $('bRoom').setAttribute('aria-pressed','false');
+  setHover(null); anims.length = 0; applyVisibility();
+  if(entering && !REDUCE) for(const k of Object.keys(CUTL)){ const r = CUTL[k].root, from = {B:0, G:3.2, F:6.6}[k]; if(from !== STACK_Y[k]){ anims.push({obj:r, from, to:STACK_Y[k], dur:1300}); r.position.y = from; } }
+  applyUtility(); renderRooms(); renderMini(); overview(1.8); }
 function showLevel(k, fly=true){
-  const entering = state.mode!=='cut' || state.level!==k; state.mode = 'cut'; state.level = k; state.focus = null;
+  const stacked = state.mode==='stack', entering = state.mode!=='cut' || state.level!==k; if(entering) anims.length = 0; if(stacked) setHover(null); state.mode = 'cut'; state.level = k; state.focus = null;
   if(!CUTL[k]) buildCut(k);
   applyVisibility();
-  if(entering && !REDUCE){ const r = CUTL[k].root; anims.push({obj:r, from:CUT_Y[k]+3, to:CUT_Y[k], dur:700}); r.position.y = CUT_Y[k]+3; }
+  if(entering && !REDUCE){ const r = CUTL[k].root; const from = stacked ? STACK_Y[k] : CUT_Y[k]+3; if(from !== CUT_Y[k]){ anims.push({obj:r, from, to:CUT_Y[k], dur:stacked ? 1100 : 700}); r.position.y = from; } }
   applyUtility(); renderRooms(); renderMini(); if(fly) overview(1.4);
 }
 const anims = [];
@@ -455,10 +461,11 @@ function stepAnims(now){ for(let i=anims.length-1;i>=0;i--){ const a = anims[i];
 
 /* ---------- utilities UI ---------- */
 function applyUtility(){
-  const C = CUTL[state.level]; if(C) for(const key of Object.keys(C.util)) C.util[key].group.visible = false;
+  for(const C of Object.values(CUTL)) for(const key of Object.keys(C.util)) C.util[key].group.visible = false;
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.u===state.util)));
   let html = '';
   if(state.mode==='ext') html = `<div class="note">Dusk view of the whole villa. Choose a level or a utility to open the cutaway.</div>`;
+  else if(state.mode==='stack') html = `<div class="note">Basement, 1st floor and 2nd floor, lifted apart. Click a room to open its floor.</div>`;
   else if(state.util && state.util!=='daylight'){ const U = buildUtility(state.level, state.util); U.group.visible = true;
     html = U.info.map(([a,b]) => typeof b === 'number' || String(b).length < 26 ? `<div class="row"><span>${a}</span><b>${b}</b></div>` : `<div class="row"><span>${a}</span><div class="note">${b}</div></div>`).join(''); }
   else if(state.util==='daylight'){
@@ -474,7 +481,7 @@ function applyUtility(){
 }
 document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
   state.util = state.util===b.dataset.u ? null : b.dataset.u;
-  if(state.mode==='ext'){ const u = state.util; showLevel(state.level || 'G'); state.util = u; }
+  if(state.mode!=='cut'){ const u = state.util; showLevel(state.level || 'G'); state.util = u; }
   applyUtility(); }));
 
 /* ---------- room tags ---------- */
@@ -488,18 +495,19 @@ function buildTags(){ tags.forEach(t => t.el.remove()); tags = [];
     el.innerHTML = `<b>${r.n}</b><span class="${lit?'sun':'dim'}">${lit?'☀':'◐'}</span> <span>${Math.round(d.wfr)} % glass</span>`;
     $('tags').appendChild(el); tags.push({el, p:P(c.x,1.4,c.y), w:el.offsetWidth, h:el.offsetHeight}); } }
 const v3 = new T.Vector3();
-const cutY = () => CUTL[state.level] ? CUTL[state.level].root.position.y : 0;
-function placeTag(el, p, w, h){ v3.copy(p); v3.y += cutY(); v3.project(camera);
+const cutY = (k=state.level) => CUTL[k] ? CUTL[k].root.position.y : 0;
+function placeTag(el, p, w, h, k){ v3.copy(p); v3.y += cutY(k); v3.project(camera);
   if(v3.z > 1){ el.style.opacity = 0; return; } el.style.transform = `translate(${(v3.x+1)/2*w}px,${(1-v3.y)/2*h - 18}px) translate(-50%,-100%)`; }
 
 /* ---------- picking ---------- */
 const ray = new T.Raycaster(), ndc = new T.Vector2(); let downAt = null;
-function pick(e){ if(state.mode!=='cut' || !CUTL[state.level]) return null; const r = canvas.getBoundingClientRect(); ndc.set((e.clientX-r.left)/r.width*2-1, -(e.clientY-r.top)/r.height*2+1); ray.setFromCamera(ndc, camera);
-  const hit = ray.intersectObjects(CUTL[state.level].floors, false)[0]; return hit ? hit.object.userData.room : null; }
-function setHover(r){ if(state.hover===r && r!==null) return; const C = CUTL[state.level];
-  if(C) for(const f of C.floors){ const on = f.userData.room===r || f.userData.room===state.focus; if(f.userData.glow) f.userData.glow.visible = on; else f.material.emissiveIntensity = on ? .16 : 0; }
+const shown = () => state.mode==='stack' ? Object.values(CUTL).flatMap(C => C.floors) : CUTL[state.level] ? CUTL[state.level].floors : [];
+function pick(e){ if(state.mode==='ext') return null; const r = canvas.getBoundingClientRect(); ndc.set((e.clientX-r.left)/r.width*2-1, -(e.clientY-r.top)/r.height*2+1); ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObjects(shown(), false)[0]; return hit ? hit.object.userData.room : null; }
+function setHover(r){ if(state.hover===r && r!==null) return;
+  for(const f of shown()){ const on = f.userData.room===r || f.userData.room===state.focus; if(f.userData.glow) f.userData.glow.visible = on; else f.material.emissiveIntensity = on ? .16 : 0; }
   state.hover = r; canvas.style.cursor = r ? 'pointer' : 'grab';
-  if(r){ hoverTag.innerHTML = `<b>${r.n}</b><span>${fmt(area(r),1)} m²</span>`; hoverTag.style.opacity = 1; } else hoverTag.style.opacity = 0;
+  if(r){ hoverTag.innerHTML = `<b>${r.n}</b><span>${fmt(area(r),1)} m²${state.mode==='stack' ? ' · ' + LEVEL_NAME[r.lvl] : ''}</span>`; hoverTag.style.opacity = 1; } else hoverTag.style.opacity = 0;
   document.querySelectorAll('.room').forEach(b => b.classList.toggle('on', b.dataset.id===(r||state.focus||{}).id)); renderMini(); }
 canvas.addEventListener('pointermove', e => { if(e.buttons) return; const r = pick(e); if(r!==state.hover) setHover(r); });
 canvas.addEventListener('pointerleave', () => setHover(null));
@@ -525,9 +533,9 @@ function renderMini(){ const k = state.level, ext = state.mode==='ext';
   const rooms = ext ? `<polygon points="${LEVELS.G.outline.map(p => p.join(',')).join(' ')}" fill="rgba(201,165,116,.25)" stroke="#c9a574" stroke-width=".5"/><rect x="20" y="22" width="10" height="20" fill="rgba(120,200,215,.45)"/>`
     : levelRooms(k).map(r => r.r.map(([x,y,rw,rh]) => `<rect x="${x}" y="${y}" width="${rw}" height="${rh}" fill="${r===hl ? 'rgba(201,165,116,.6)' : 'none'}" stroke="rgba(255,248,235,.55)" stroke-width=".25"/>`).join('')).join('');
   $('mini').innerHTML = `<svg viewBox="${x0-(s-w)/2} ${y0-(s-h)/2} ${s} ${s}" aria-hidden="true">${rooms}<polygon points="${O.map(p => p.join(',')).join(' ')}" fill="none" stroke="#f2ece2" stroke-width=".6"/></svg>`;
-  $('viewName').textContent = ext ? (state.ext==='court' ? 'Courtyard' : 'Exterior · dusk') : state.view==='top' ? 'Floor plan' : '3D cutaway'; }
-$('mini').addEventListener('click', () => { if(state.mode==='ext'){ state.view = 'top'; showLevel('G'); return; } state.view = state.view==='top' ? 'd3' : 'top'; state.focus = null; renderMini(); overview(1.4); });
-document.querySelectorAll('.levels button').forEach(b => b.addEventListener('click', () => { state.view = 'd3'; showLevel(b.dataset.l); }));
+  $('viewName').textContent = state.mode==='stack' ? 'All floors' : ext ? (state.ext==='court' ? 'Courtyard' : 'Exterior · dusk') : state.view==='top' ? 'Floor plan' : '3D cutaway'; }
+$('mini').addEventListener('click', () => { if(state.mode!=='cut'){ state.view = 'top'; showLevel(state.mode==='ext' ? 'G' : state.level); return; } state.view = state.view==='top' ? 'd3' : 'top'; state.focus = null; renderMini(); overview(1.4); });
+document.querySelectorAll('.levels button').forEach(b => b.addEventListener('click', () => { if(b.dataset.l==='all') return showStack(); state.view = 'd3'; showLevel(b.dataset.l); }));
 $('bExt').addEventListener('click', () => showExterior('aerial'));
 $('bCourt').addEventListener('click', () => showExterior('court'));
 $('bRoom').addEventListener('click', () => { state.roomView = !state.roomView; $('bRoom').setAttribute('aria-pressed', String(state.roomView));
@@ -553,7 +561,7 @@ $('sBeds').textContent = ROOMS.filter(r => /Bedroom/.test(r.n)).length;
 $('sBaths').textContent = ROOMS.filter(r => /Bath|En-suite|WC/.test(r.n)).length;
 $('sGfa').textContent = Math.round(gfa).toLocaleString('en-US');
 $('cFoot').textContent = `Footprint ${Math.round(foot)} m²`;
-for(const k of LV_ORDER) $('l'+k).textContent = `${fmt(levelTotal(k),0)} m²`;
+for(const k of LV_ORDER) $('l'+k).textContent = `${fmt(levelTotal(k),0)} m²`; $('lAll').textContent = `${Math.round(gfa).toLocaleString('en-US')} m²`;
 $('fineAreas').textContent = `${Math.round(gfa).toLocaleString('en-US')} m² of floor and ${Math.round(open).toLocaleString('en-US')} m² of open land`;
 const money = v => '$' + Math.round(v).toLocaleString('en-US');
 function calc(){ const rate = +$('iRate').value, land = +$('iLand').value, down = +$('iDown').value, term = +$('iTerm').value, int = +$('iInt').value;
@@ -577,7 +585,7 @@ function frame(now){
     if(vis && boxes.some(b => x < b[2]+4 && x+t.w > b[0]-4 && y < b[3]+4 && y+t.h > b[1]-4)) vis = false;
     if(vis) boxes.push([x,y,x+t.w,y+t.h]); const o = vis ? '1' : '0'; if(t.el.style.opacity !== o) t.el.style.opacity = o;
     t.el.style.transform = 'translate(' + (x + t.w/2) + 'px,' + (y + t.h) + 'px) translate(-50%,-100%)'; }
-  const hr = state.hover; if(hr){ const c = centre(hr); placeTag(hoverTag, P(c.x,1.2,c.y), w, h); }
+  const hr = state.hover; if(hr){ const c = centre(hr); placeTag(hoverTag, P(c.x,1.2,c.y), w, h, hr.lvl); }
   requestAnimationFrame(frame); }
 
 /* ---------- start: build the exterior first, then the cutaways in the background ---------- */
@@ -592,14 +600,14 @@ function boot(i){ if(i < steps.length){ steps[i](); return setTimeout(() => boot
   camera.position.copy(controls.target).add(new T.Vector3().setFromSpherical(new T.Spherical(frameRadius(PLOT.h)*1.5, .55, -.2)));
   applyVisibility(); renderRooms(); renderMini(); applyUtility();
   if(!EXPORT) requestAnimationFrame(frame);
-  setTimeout(() => { $('loader').classList.add('done'); overview(3); }, 200);
+  setTimeout(() => { $('loader').classList.add('done'); location.hash==='#floors' ? showStack() : overview(3); }, 200);
   setTimeout(() => { $('hint').style.opacity = 0; }, 8000);
   setTimeout(async () => { for(const k of ['G','F','B']){ if(BAKES && location.search!=='?drawn') try { await loadCut(k); continue; } catch(e){ console.warn(e.message + '; drawing it here instead'); }
-    if(!CUTL[k]) buildCut(k); await new Promise(r => setTimeout(r, 300)); } window.HX_EXPLORER.ready = true; }, 900); }
+    if(!CUTL[k]) buildCut(k); if(state.mode==='stack') applyVisibility(); await new Promise(r => setTimeout(r, 300)); } window.HX_EXPLORER.ready = true; }, 900); }
 /* the built model, for blender/gltf-export.js (explore.html?export writes the villa out for Blender) */
-window.HX_EXPLORER = {scene, CUTL, FULLL, CUT_Y, buildCut, buildFull, state, showLevel, showExterior, focusRoom, renderer, camera, get FX(){ return FX; }, get SITE(){ return SITE; }, get ROOF(){ return ROOF; },
+window.HX_EXPLORER = {scene, CUTL, FULLL, CUT_Y, buildCut, buildFull, state, showLevel, showStack, showExterior, focusRoom, renderer, camera, get FX(){ return FX; }, get SITE(){ return SITE; }, get ROOF(){ return ROOF; },
   /* stand still at a plan point: for checks and photographs of the page */
-  view(x, y, h, radius, phi, theta){ flight = null; anims.length = 0; for(const k of Object.keys(CUTL)) CUTL[k].root.position.y = CUT_Y[k]; controls.autoRotate = false; idleT = performance.now() + 1e9; controls.target.copy(P(x,h,y));
+  view(x, y, h, radius, phi, theta){ flight = null; anims.length = 0; for(const k of Object.keys(CUTL)) CUTL[k].root.position.y = (state.mode==='stack' ? STACK_Y : CUT_Y)[k]; controls.autoRotate = false; idleT = performance.now() + 1e9; controls.target.copy(P(x,h,y));
     camera.position.copy(controls.target).add(new T.Vector3().setFromSpherical(new T.Spherical(radius, phi, theta))); camera.lookAt(controls.target); controls.update(); }};
 if(EXPORT){ const s = document.createElement('script'); s.src = 'blender/gltf-export.js'; document.body.appendChild(s); }
 start();
