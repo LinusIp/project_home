@@ -89,15 +89,15 @@ function makeTextures(){
   { // gold metal foam, as on the DGX machines: 128 px = 24 mm
     const n = 128, [c, g] = cnv(n); g.fillStyle = '#e8d2a4'; g.fillRect(0, 0, n, n); for(let i = 0; i < 90; i++){ const x = rr(0, n), y = rr(0, n), r = rr(4, 9); for(const ox of [-n, 0, n]) for(const oy of [-n, 0, n]){ g.fillStyle = 'rgba(38,26,10,.75)'; g.beginPath(); g.arc(x + ox, y + oy, r, 0, 7); g.fill(); } } TX.mesh = tex(c, 4); }
   { // polished concrete: 512 px = 3 m
-    const n = 512, [c, g] = cnv(n); g.fillStyle = '#8f9091'; g.fillRect(0, 0, n, n); noise(g, n, 6, .14); noise(g, n, 24, .1); noise(g, n, 96, .08);
+    const n = 512, [c, g] = cnv(n); g.fillStyle = '#8f9091'; g.fillRect(0, 0, n, n); noise(g, n, 6, .055); noise(g, n, 24, .045); noise(g, n, 96, .05);
     for(let i = 0; i < 700; i++){ g.fillStyle = `rgba(40,40,40,${rr(.05, .25)})`; g.fillRect(rr(0, n), rr(0, n), 1, 1); } TX.concrete = tex(c); }
   { // exterior board-marked concrete with tie holes: 512 px = 2.4 m
-    const n = 512, [c, g] = cnv(n); g.fillStyle = '#c9c3b8'; g.fillRect(0, 0, n, n); noise(g, n, 8, .3); noise(g, n, 40, .14);
+    const n = 512, [c, g] = cnv(n); g.fillStyle = '#c9c3b8'; g.fillRect(0, 0, n, n); noise(g, n, 8, .06); noise(g, n, 40, .05);
     g.fillStyle = 'rgba(90,85,78,.35)'; for(let j = 0; j < 4; j++) g.fillRect(0, j * n / 4, n, 1.5);
     g.fillStyle = 'rgba(60,58,54,.6)'; for(let j = 0; j < 4; j++) for(let i = 0; i < 2; i++){ g.beginPath(); g.arc(i * n / 2 + n / 4, j * n / 4 + n / 8, 3, 0, 7); g.fill(); }
     TX.extConc = tex(c); }
   { // lime plaster: 512 px = 2 m
-    const n = 512, [c, g] = cnv(n); g.fillStyle = '#ece6dc'; g.fillRect(0, 0, n, n); noise(g, n, 8, .12); noise(g, n, 40, .08); TX.plaster = tex(c); }
+    const n = 512, [c, g] = cnv(n); g.fillStyle = '#ece6dc'; g.fillRect(0, 0, n, n); noise(g, n, 8, .035); noise(g, n, 40, .035); TX.plaster = tex(c); }
   { // stone pavers outside, 1200 × 600: 1024 px = 2.4 m
     const n = 1024, [c, g] = cnv(n), tw = n / 2, th = n / 4;
     for(let j = 0; j < 4; j++) for(let i = 0; i < 2; i++){ g.fillStyle = hsl(rr(30, 40), rr(4, 8), rr(52, 60)); g.fillRect(i * tw + (j % 2) * tw / 2, j * th, tw, th); g.fillRect(i * tw + (j % 2) * tw / 2 - n, j * th, tw, th); }

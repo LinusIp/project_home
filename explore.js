@@ -180,7 +180,7 @@ function buildCut(k){ HX_LOOK.seed(SEED[k]);
 }
 function poolWater(root, mat){ const w = new T.Mesh(new T.BoxGeometry(10,.05,20), mat); w.position.copy(P(25,-.12,32)); w.renderOrder = 1; root.add(w); }
 /* the same cutaway with its light computed in Blender (blender/bake_web.py): loaded after the page is up, and swapped in */
-const MODELS = '2', SMALL = innerWidth < 760, finishOf = n => /^(art|ui|tag)\d$/.test(n) ? L[n.slice(0,-1)][+n.slice(-1)] : n==='tile' ? L.tileLit : L[n] || M[n];
+const MODELS = '3', SMALL = innerWidth < 760, finishOf = n => /^(art|ui|tag)\d$/.test(n) ? L[n.slice(0,-1)][+n.slice(-1)] : n==='tile' ? L.tileLit : L[n] || M[n];
 async function loadCut(k){ const b = await HX_BAKED.load('cut_'+k, MODELS, n => finishOf(n==='glass' ? 'glassCut' : n), SMALL), root = new T.Group(), old = CUTL[k];
   root.position.y = CUT_Y[k]; b.group.position.y = -CUT_Y[k]; root.add(b.group); if(k==='G') poolWater(root, L.waterClear);
   const floors = [], unseen = new T.MeshBasicMaterial({visible:false});
