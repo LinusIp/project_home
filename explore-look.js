@@ -101,7 +101,7 @@ function makeTextures(){
   { // stone pavers outside, 1200 × 600: 1024 px = 2.4 m
     const n = 1024, [c, g] = cnv(n), tw = n / 2, th = n / 4;
     for(let j = 0; j < 4; j++) for(let i = 0; i < 2; i++){ g.fillStyle = hsl(rr(30, 40), rr(4, 8), rr(52, 60)); g.fillRect(i * tw + (j % 2) * tw / 2, j * th, tw, th); g.fillRect(i * tw + (j % 2) * tw / 2 - n, j * th, tw, th); }
-    noise(g, n, 16, .12); noise(g, n, 64, .07);
+    noise(g, n, 16, .05); noise(g, n, 64, .05);
     g.fillStyle = 'rgba(40,38,34,.55)'; for(let j = 0; j <= 4; j++) g.fillRect(0, j * th - 1.5, n, 3); for(let j = 0; j < 4; j++) for(let i = 0; i <= 2; i++) g.fillRect(i * tw + (j % 2) * tw / 2 - 1.5, j * th, 3, th);
     TX.pavers = tex(c); }
   { // woven upholstery: 256 px = .5 m (grey, used with colour tints)
@@ -122,14 +122,14 @@ function makeTextures(){
   { // dark stone cladding, 1200 × 600 panels: 1024 px = 3.6 m
     const n = 1024, [c, g] = cnv(n), tw = n / 3, th = n / 6;
     for(let j = 0; j < 6; j++) for(let i = 0; i < 3; i++){ g.fillStyle = hsl(rr(26, 34), rr(3, 6), rr(19, 25)); g.fillRect(i * tw, j * th, tw, th); }
-    noise(g, n, 16, .22); noise(g, n, 64, .12);
+    noise(g, n, 16, .08); noise(g, n, 64, .07);
     g.strokeStyle = 'rgba(200,190,175,.08)'; for(let i = 0; i < 30; i++){ g.lineWidth = rr(.5, 1.4); g.beginPath(); let x = rr(0, n), y = rr(0, n); g.moveTo(x, y); for(let k = 0; k < 6; k++){ x += rr(-70, 70); y += rr(-40, 40); g.lineTo(x, y); } g.stroke(); }
     g.fillStyle = 'rgba(0,0,0,.55)'; for(let i = 0; i <= 3; i++) g.fillRect(i * tw - 1, 0, 2, n); for(let j = 0; j <= 6; j++) g.fillRect(0, j * th - 1, n, 2);
     TX.darkStone = tex(c); }
   { // travertine cladding, 1200 × 600 panels: 1024 px = 3.6 m
     const n = 1024, [c, g] = cnv(n), tw = n / 3, th = n / 6;
     for(let j = 0; j < 6; j++) for(let i = 0; i < 3; i++){ g.fillStyle = hsl(rr(34, 40), rr(10, 16), rr(66, 73)); g.fillRect(i * tw + (j % 2) * tw / 2, j * th, tw, th); g.fillRect(i * tw + (j % 2) * tw / 2 - n, j * th, tw, th); }
-    noise(g, n, 12, .18); for(let i = 0; i < 260; i++){ g.fillStyle = 'rgba(120,100,80,' + rr(.05, .14) + ')'; g.fillRect(rr(0, n), rr(0, n), rr(8, 40), rr(1, 2.5)); }
+    noise(g, n, 12, .06); for(let i = 0; i < 260; i++){ g.fillStyle = 'rgba(120,100,80,' + rr(.05, .14) + ')'; g.fillRect(rr(0, n), rr(0, n), rr(8, 40), rr(1, 2.5)); }
     g.fillStyle = 'rgba(90,80,68,.45)'; for(let j = 0; j <= 6; j++) g.fillRect(0, j * th - 1, n, 2); for(let j = 0; j < 6; j++) for(let i = 0; i <= 3; i++) g.fillRect(i * tw + (j % 2) * tw / 2 - 1, j * th, 2, th);
     TX.travertine = tex(c); }
   { // timber slats, 60 mm: 512 px = 1.2 m
