@@ -1,1 +1,1 @@
-{"parts":["cut_G","cut_F","cut_B","ext_site","ext_G","ext_F"],"size":4096,"samples":128,"sizes":{"ext_site":3072,"ext_G":3072,"ext_F":3072},"shots":[]}
+{"parts":[],"size":4096,"samples":128,"sizes":{},"shots":["exterior","pool","living","kitchen","workshop","lab","cinema","bedroom"],"renderFlags":""}

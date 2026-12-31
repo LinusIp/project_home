@@ -143,9 +143,10 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
   .hint{display:none}
 }
 @media (max-width:560px){
-  .tr .view-lbl{display:none} #mini{width:62px;height:62px} .tl{max-width:calc(100vw - 104px)}
-  .levels{display:flex;left:12px;padding:4px;gap:4px} .levels button{padding:4px} .levels button span{display:none}
-  .dock{left:auto;right:12px;transform:none;padding:4px;gap:2px} .dock button{min-width:50px;padding:6px 6px;font-size:10px}
+  .tl{left:12px;right:12px;max-width:none;grid-template-columns:minmax(0,1fr)} .tabs button{padding:10px 12px} #uInfo{max-width:calc(100vw - 104px);text-shadow:0 1px 6px rgba(0,0,0,.75)} #uInfo .note{color:var(--text)}
+  .tr{top:110px;right:12px} .tr .view-lbl{display:none} #mini{width:62px;height:62px}
+  .levels{display:flex;left:12px;bottom:calc(38vh + 88px);padding:4px;gap:4px} .levels button{padding:6px} .levels button i{width:32px;height:32px} .levels button span{display:none}
+  .dock{left:12px;right:12px;transform:none;padding:4px;gap:2px} .dock button{flex:1;min-width:0;min-height:44px;padding:6px 4px;font-size:10.5px}
 }
 @media (prefers-reduced-motion:reduce){ *{transition:none!important;animation:none!important} }
 </style>

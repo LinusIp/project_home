@@ -169,7 +169,7 @@ m, nt, p = simple('base', (.05, .045, .04), .8); simple('plinth', (.045, .04, .0
 m, nt, p = simple('road', (.025, .025, .027), .9); put(p, 'Normal', bump(nt, noise(nt, tex_coord(nt), 80, 3), .3))
 m, nt, p = simple('grass', (.06, .10, .035), .95); v = tex_coord(nt)
 put(p, 'Base Color', mix(nt, (.05, .085, .03), (.10, .14, .05), noise(nt, v, 2.5, 6))); put(p, 'Normal', bump(nt, noise(nt, v, 300, 2), .5, .01))
-simple('court', (.09, .12, .11), .8)
+simple('court', (.17, .075, .042), .85)
 m, nt, p = simple('tile', (.6, .82, .85), .15); v = tex_coord(nt)
 t, fac = brick(nt, v, .1, .1, (.6, .82, .85), (.52, .76, .8), (.88, .9, .9), .002, 0.0); put(p, 'Base Color', t); put(p, 'Normal', bump(nt, fac, .2, .001))
 m, nt, p = simple('water', (.62, .88, .9), .02, **{'Transmission Weight': 1.0, 'IOR': 1.333})
@@ -213,7 +213,7 @@ simple('fir', (.035, .06, .025), .7)
 m, nt, p = simple('bark', (.10, .08, .065), .9); put(p, 'Normal', bump(nt, noise(nt, tex_coord(nt, (8, 8, 1)), 6, 4), .6, .01))
 # rooms after the reference pictures (explore-rooms.js)
 simple('lime', hx(0x92867a), .92); simple('limeDark', hx(0x73685e), .92)
-wood('timber', hx(0x3b2f25), hx(0x4b3d31), .48, 40); wood('timberFlat', hx(0x4b3c2f), hx(0x5e4c3c), .45, 50); wood('oakDark', hx(0x574a3e), hx(0x6c5e50), .36, 45, (2.0, .2)); wood('slatsDark', hx(0x3d2b20), hx(0x4f3a2c), .6, 60, (2.4, .06)); wood('cedar', hx(0x7d5535), hx(0x9a6d45), .6, 60, (2.4, .06)); wood('cedarLight', hx(0x94714d), hx(0xb08a60), .6, 50)
+wood('timber', hx(0x644c38), hx(0x80644b), .48, 40); wood('timberFlat', hx(0x6b533f), hx(0x84694f), .45, 50); wood('oakDark', hx(0x6f5a46), hx(0x8a725a), .36, 45, (2.0, .2)); wood('slatsDark', hx(0x3d2b20), hx(0x4f3a2c), .6, 60, (2.4, .06)); wood('cedar', hx(0x7d5535), hx(0x9a6d45), .6, 60, (2.4, .06)); wood('cedarLight', hx(0x94714d), hx(0xb08a60), .6, 50)
 stone('stoneWall', hx(0x5c5148), hx(0x9a8c7c), .32, .012, (1.2, .6, 0.0), (.02, .016, .012)); stone('stoneFloor', hx(0x685c52), hx(0xa39484), .13, .012, (1.2, .6, 0.0), (.02, .016, .012))
 simple('concWall', hx(0x746b61), .85); simple('concPol', hx(0x5f584f), .18); simple('acoustic', hx(0x33302c), .8); simple('pegDark', hx(0x45413c), .6); simple('raised', hx(0x3e3a37), .28); simple('rubber', hx(0x2a2827), .95)
 simple('graphite', hx(0x343433), .42, .4); simple('robotY', hx(0xd4951b), .34); simple('bottle', hx(0x232c1c), .1); simple('champagne', hx(0xbfa473), .28, .9); simple('goldMesh', hx(0xa8894f), .4, .8)
@@ -325,7 +325,7 @@ sun = light('dusk sun', 'SUN', V(-60, 70, 12), 1.6, (1.0, .55, .3), 0.0, C['Ligh
 sun.data.angle = math.radians(2.5)
 # studio lights for the exploded axonometric
 light('studio key', 'AREA', V(-5, 70, 45), 9000.0, (1, .95, .9), 0.0, C['Studio'], None, V(25, 28, 4)).data.size = 25.0
-light('studio fill', 'AREA', V(70, 60, 25), 2500.0, (.9, .9, 1.0), 0.0, C['Studio'], None, V(25, 28, 4)).data.size = 20.0
+light('studio fill', 'AREA', V(70, 60, 25), 2500.0, (1, .95, .9), 0.0, C['Studio'], None, V(25, 28, 4)).data.size = 20.0
 
 # ---------------------------------------------------------------- worlds: dusk sky and a dark studio
 def gradient_world(name, stops, strength=1.0, light=None):
@@ -345,7 +345,7 @@ def gradient_world(name, stops, strength=1.0, light=None):
     lp = nt.nodes.new('ShaderNodeLightPath'); mx = nt.nodes.new('ShaderNodeMixShader')
     nt.links.new(lp.outputs['Is Camera Ray'], mx.inputs[0]); nt.links.new(dome.outputs[0], mx.inputs[1]); nt.links.new(bg.outputs[0], mx.inputs[2])
     nt.links.new(mx.outputs[0], out.inputs['Surface']); return w
-DUSK = gradient_world('Dusk', [(0, (.02, .018, .016)), (.06, (1.0, .5, .26)), (.16, (.85, .45, .4)), (.38, (.3, .25, .38)), (1, (.035, .045, .11))], 1.2)
+DUSK = gradient_world('Dusk', [(0, (.02, .018, .016)), (.06, (1.0, .5, .26)), (.16, (.85, .5, .36)), (.38, (.36, .29, .265)), (1, (.075, .068, .066))], 1.2)   # a warm dusk, no violet or blue
 STUDIO = gradient_world('Studio', [(0, (.012, .011, .01)), (.5, (.02, .018, .016)), (1, (.03, .028, .025))], 1.0, ((1, .96, .9), .8))
 DUSK.use_fake_user = STUDIO.use_fake_user = True   # render.py switches between them; keep both in the file
 scene.world = DUSK
@@ -460,12 +460,12 @@ def cam(name, pos, target, lens=24.0, collections=('Site', 'House', 'Basement', 
     SHOTS[name] = {'collections': list(collections), 'world': world, 'samples': samples, 'res': list(res), 'exposure': exposure}
 cam('exterior', V(60, 84, 36), V(24, 29, 0), 30, samples=192, exposure=1.3)
 cam('pool', V(31.8, 45.2, 1.65), V(22.5, 19.0, 2.6), 18, exposure=.9)
-cam('living', V(16.9, 14.75, 1.45), V(25.5, 20.0, .9), 16, exposure=.3)
-cam('kitchen', V(36.1, 18.6, 1.55), V(31.0, 10.6, 1.05), 18, exposure=.3)
-cam('workshop', V(36.35, 27.15, BZ + 1.75), V(39.3, 21.6, BZ + .85), 17, exposure=.4)
+cam('living', V(16.9, 18.55, 1.5), V(24.8, 15.7, .95), 17, exposure=.9)
+cam('kitchen', V(36.1, 18.6, 1.55), V(31.0, 10.6, 1.05), 18, exposure=1.0)
+cam('workshop', V(36.35, 27.15, BZ + 1.75), V(39.3, 21.6, BZ + .85), 17, exposure=.5)
 cam('lab', V(35.95, 32.6, BZ + 1.6), V(39.7, 29.7, BZ + .9), 17, exposure=.5)
-cam('cinema', V(14.75, 17.9, BZ + 1.95), V(8.4, 13.6, BZ + 1.0), 18, exposure=.4)
-cam('bedroom', V(41.6, 45.6, 3.5 + 1.5), V(36.6, 37.6, 3.5 + .8), 18, exposure=.3)
+cam('cinema', V(14.75, 17.9, BZ + 1.95), V(8.4, 13.6, BZ + 1.0), 18, exposure=1.0)
+cam('bedroom', V(41.6, 45.6, 3.5 + 1.5), V(36.6, 37.6, 3.5 + .8), 18, exposure=1.2)
 cam('axo', V(-34, 98, 62), V(25, 28, 9.5), 50, ('Cutaway', 'Studio'), 'Studio', 192, (1600, 1600), 62, -.2)
 scene['shots'] = json.dumps(SHOTS)
 
