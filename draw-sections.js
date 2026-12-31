@@ -37,7 +37,7 @@ function sectionSVG(){
   s += wing(8,16,[1,1],[0,1]) + wing(34,42,[1,1],[1,0]);
   // rooms
   const lab=(x,z,t,sub)=> tx(x,-z,t,{size:.4,w:500,cls:'m'}) + (sub?tx(x,-z+.6,sub,{size:.32,fill:MUTE,cls:'m'}):'');
-  s += lab(12,5.6,'BEDROOM 5','F.14') + lab(10.5,1.9,'BEDROOM','G.27') + lab(8.7,-1.6,'GARAGE · 4 CARS','B.01') + lab(38,5.6,'MASTER BATH','F.18') + lab(38,1.9,'FAMILY ROOM','G.15') + lab(38.9,-1.6,'ELECTRONICS LAB','B.03') + lab(32.25,-1.2,'POOL','') + lab(32.25,-1.75,'PLANT','') + lab(25,-.9,'POOL · 1.5 m WATER','');
+  s += lab(12,5.6,'BEDROOM 5','F.14') + lab(10.5,1.9,'BEDROOM','G.27') + lab(8.7,-1.6,'GARAGE · 4 CARS','B.01') + lab(38,5.6,'MASTER BATH','F.18') + lab(38,1.9,'FAMILY ROOM','G.15') + lab(38.9,-1.6,'COMPUTER LAB','B.03') + lab(32.25,-1.2,'POOL','') + lab(32.25,-1.75,'PLANT','') + lab(25,-.9,'POOL · 1.5 m WATER','');
   s += lab(18,.45,'TERRACE',''); s += tree(43.6,.9) + tree(4.3,.7);
   s += datums(-3,53,53.3,LEVEL_DATUMS);
   s += dimChain(FLAT_ROOF ? [-3.5,0,3.5,ROOF_TOP] : [-3.5,0,3.5,7,9.8],-2.3,false,{off:.55});

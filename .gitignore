@@ -7,3 +7,4 @@ blender/renders/*-quick.png
 blender/renders/*.png
 images/zz-*
 previews/
+models/.*
