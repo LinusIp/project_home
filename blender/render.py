@@ -2,7 +2,7 @@
 
     blender -b blender/hovli.blend -P blender/render.py -- [--quick] [shot ...]
 
-Shots: exterior pool living kitchen workshop lab cinema bedroom axo (all of them when none is named).
+Shots: exterior pool living kitchen workshop lab cinema bedroom arrival lobby family closet lounge terrace garage gym axo (all of them when none is named).
 --quick renders at half size with few samples, for checking framing and light. Output: blender/renders/<shot>.png and .jpg
 """
 import bpy, json, os, sys, time
