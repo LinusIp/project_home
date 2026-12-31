@@ -5,7 +5,8 @@
 'use strict';
 const T = THREE;
 const lin = c => new T.Color(c).convertSRGBToLinear();
-let s = 4242; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+let s = 4242; const seed = n => { s = n * 7919 % 2147483647 || 1; };   // each level reseeds, so it comes out the same whatever is built first
+const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
 const rr = (a, b) => a + (b - a) * rnd();
 const pickR = a => a[Math.floor(rnd() * a.length)];
 
@@ -197,7 +198,7 @@ function materials(){
     nero:texMat(TX.nero, 2.4, {rough:.2, env:.85}), cabinet:texMat(TX.cabinet, 1.2, {rough:.55, env:.4}),
     marble:texMat(TX.marble, 1.8, {rough:.25, env:.8}), worktop:texMat(TX.worktop, 1.5, {rough:.2, env:.8}), concrete:texMat(TX.concrete, 3, {rough:.45, env:.6}),
     extConc:texMat(TX.extConc, 2.4, {rough:.85}), plaster:texMat(TX.plaster, 2, {rough:.92, env:.35}), pavers:texMat(TX.pavers, 2.4, {rough:.85}),
-    grass:texMat(TX.grass, 3, {rough:1, env:.2}), gravel:texMat(TX.gravel, 2, {rough:1, env:.2}),
+    grass:texMat(TX.grass, 3, {rough:1, env:.2}), gravel:texMat(TX.gravel, 2, {rough:1, env:.2}), roofing:texMat(TX.gravel, 1.6, {color:0xb9b0a4, rough:1, env:.2}),
     linen:fab(0xf2efe8), duvet:fab(0xe4dfd6), sofa:fab(0xb9b0a2), sofaLight:fab(0xcfc7ba), charcoal:fab(0x4a4a4c), olive:fab(0x7d8566), rust:fab(0xa86b4c),
     cinema:fab(0x34363b), greyFab:fab(0x77726c), taupe:fab(0x8c8178),
     boucle:texMat(TX.boucle, .4, {color:0xdcd4c6, rough:1, env:.25}), boucleDark:texMat(TX.boucle, .4, {color:0x6e6862, rough:1, env:.25}),
@@ -213,10 +214,13 @@ function materials(){
     robot:flat(0xe8e6e1, {rough:.35}), orange:flat(0xd8762b, {rough:.45}), red:flat(0xb5342b, {rough:.45}), kraft:flat(0x9b7d5a, {rough:.85}),
     water:Object.assign(stdM({map:TX.caustic, color:0xffffff, roughness:.05, metalness:.1, transparent:true, opacity:.9, emissive:lin(0x0e5b6e), emissiveMap:TX.caustic, emissiveIntensity:.6}), {envMapIntensity:1.4}),
     tile:flat(0x0e4452, {rough:.3, emissive:0x072a33, ei:.6}), fire:new T.MeshBasicMaterial({color:new T.Color(2.4, 1.1, .35)}),
-    leafA:new T.MeshStandardMaterial({color:lin(0x56713f), roughness:.9, flatShading:true}), leafB:new T.MeshStandardMaterial({color:lin(0x6f8a4e), roughness:.9, flatShading:true}),
-    olea:new T.MeshStandardMaterial({color:lin(0x66725a), roughness:.85, flatShading:true}),
+    leafA:new T.MeshStandardMaterial({color:lin(0x56713f), roughness:.8, side:T.DoubleSide}), leafB:new T.MeshStandardMaterial({color:lin(0x6f8a4e), roughness:.8, side:T.DoubleSide}), fir:new T.MeshStandardMaterial({color:lin(0x3c5236), roughness:.9, side:T.DoubleSide}),
+    olea:new T.MeshStandardMaterial({color:lin(0x66725a), roughness:.75, side:T.DoubleSide}),
     bark:flat(0x4a3b2c, {rough:1}), pot:texMat(TX.concrete, 1, {color:0xd8d4cc, rough:.8}), potDark:texMat(TX.concrete, 1, {color:0x5a5753, rough:.7}),
-    car:flat(0x7d8288, {rough:.25, metal:.75, env:1.1}), tyre:flat(0x151515, {rough:.9}),
+    carA:flat(0x232629, {rough:.24, metal:.7, env:1.2}), carB:flat(0x9b9fa2, {rough:.26, metal:.75, env:1.1}), carC:flat(0xcfcbc3, {rough:.28, metal:.3, env:1}),
+    headlamp:flat(0xf6f1e6, {rough:.1, emissive:0xfff0d8, ei:.7}), taillamp:flat(0x7a1410, {rough:.15, emissive:0xb01c12, ei:.5}), ledGreen:flat(0x8fe0a0, {emissive:0x4fd070, ei:1.2}),
+    machine:flat(0xcac8c1, {rough:.42, metal:.25, env:.7}), genset:flat(0x7c735f, {rough:.5, metal:.3, env:.6}), copper:flat(0xb0714a, {rough:.3, metal:.95, env:1.1}),
+    curtain:Object.assign(texMat(TX.fabric, .3, {color:0xcbc0af, rough:.95, env:.25}), {side:T.DoubleSide}), tyre:flat(0x151515, {rough:.9}),
     court:flat(0x3a5868, {rough:.75}), darkStone:texMat(TX.darkStone, 3.6, {rough:.55, env:.6}), travertine:texMat(TX.travertine, 3.6, {rough:.7, env:.45}), slats:texMat(TX.slats, 1.2, {rough:.6}),
     peg:texMat(TX.peg, .6, {rough:.8}),
     glassLit:Object.assign(stdM({color:lin(0xd8c9b0), roughness:.04, metalness:.2, transparent:true, opacity:.32, side:T.DoubleSide, depthWrite:false, emissive:lin(0x3a2410), emissiveIntensity:.5}), {envMapIntensity:1.6}),
@@ -251,10 +255,10 @@ function makeFurniture(ctx){
     const m = new T.Mesh(r > 0 ? rgeo(x2 - x1, z2 - z1, y2 - y1, r) : new T.BoxGeometry(x2 - x1, z2 - z1, y2 - y1), mat); m.position.copy(P((x1 + x2) / 2, (z1 + z2) / 2, (y1 + y2) / 2)); add(m); return m; }
   function cyl(x, y, r1, r2, z1, z2, mat, seg = 20){ [z1, z2] = clampZ(z1, z2); if(z2 - z1 <= .005) return; const m = new T.Mesh(new T.CylinderGeometry(r1, r2, z2 - z1, seg), mat); m.position.copy(P(x, (z1 + z2) / 2, y)); add(m); return m; }
   function ball(x, y, z, r, mat, sy = 1, det = 2){ if(z + r * sy > CUT) return; const m = new T.Mesh(new T.IcosahedronGeometry(r, det), mat); m.scale.y = sy; m.position.copy(P(x, z, y)); add(m); return m; }
-  const leaf = (x, y, z, r, mat) => { const m = ball(x, y, z, r, mat, rr(.6, .85), 1); if(m) m.rotation.set(rr(0, 3), rr(0, 3), rr(0, 3)); return m; };
+  const leaf = (...a) => X.leaf(...a);
   /* a cylinder between two plan points [x, y, z] (robot arms, lamp stems) */
-  function seg(a, b, r, mat){ if(Math.max(a[2], b[2]) > CUT) return; const A = P(a[0], a[2], a[1]), B = P(b[0], b[2], b[1]);
-    const m = new T.Mesh(new T.CylinderGeometry(r, r, A.distanceTo(B), 14), mat); m.position.copy(A).add(B).multiplyScalar(.5);
+  function seg(a, b, r, mat, n = 14){ if(Math.max(a[2], b[2]) > CUT) return; const A = P(a[0], a[2], a[1]), B = P(b[0], b[2], b[1]);
+    const m = new T.Mesh(new T.CylinderGeometry(r, r, A.distanceTo(B), n), mat); m.position.copy(A).add(B).multiplyScalar(.5);
     m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), B.clone().sub(A).normalize()); add(m); return m; }
   function glow(x, y, z, size, mat = MAT.glowSoft){ if(z > CUT + .05) return; const sp = new T.Sprite(mat); sp.position.copy(P(x, z, y)); sp.scale.set(size, size, 1); add(sp); }
   /* map a local rectangle (u along the piece from its back/head, v across) into plan space */
@@ -267,6 +271,7 @@ function makeFurniture(ctx){
     const q = r && (r.r.find(([a, b, c, e]) => cx >= a - 1e-6 && cx <= a + c + 1e-6 && cy >= b - 1e-6 && cy <= b + e + 1e-6) || r.r[0]);
     if(!q) return w >= d ? 'S' : 'E';
     return w >= d ? (q[1] + q[3] / 2 >= cy ? 'S' : 'N') : (q[0] + q[2] / 2 >= cx ? 'E' : 'W'); }
+  const X = window.HX_PARTS({P, add, MAT, CUT, rr, rnd, pickR, rb, cyl, ball, seg, at, pt, frame, facing, BACK});   // cars, machines, foliage
 
   function chair(x, y, back, z){ const w = .5; for(const [dx, dy] of [[.05, .05], [w - .08, .05], [.05, w - .08], [w - .08, w - .08]]) rb(x + dx, x + dx + .03, y + dy, y + dy + .03, z, z + .42, MAT.blackMatte, 0);
     rb(x + .01, x + w - .01, y + .01, y + w - .01, z + .4, z + .5, MAT.greyFab, .04);
@@ -299,14 +304,14 @@ function makeFurniture(ctx){
       for(let v = n1 + .15; v < n2 - .12; v += rr(.16, .3)){ const [px, py] = pt(F, rr(.12, .22), v); cyl(px, py, rr(.035, .06), rr(.035, .06), z + h + .03, z + h + .03 + rr(.1, .26), pickR([MAT.ceramic, MAT.smoked, MAT.brass, MAT.oakV]), 14); } }
     pool(...pt(F, .5, (n1 + n2) / 2), .9, .25, z + .905);
     { const [px, py] = pt(F, .3, n1 + .4); rb(px - .17, px + .17, py - .15, py + .15, z + .9, z + 1.25, MAT.steel, .03); }                      // coffee machine
-    { const [px, py] = pt(F, .3, n2 - .45); cyl(px, py, .07, .06, z + .9, z + 1.15, MAT.ceramic, 18); for(let i = 0; i < 5; i++) ball(px + rr(-.1, .1), py + rr(-.1, .1), z + 1.2 + rr(0, .18), rr(.06, .1), MAT.leafA); }
+    { const [px, py] = pt(F, .3, n2 - .45); cyl(px, py, .07, .06, z + .9, z + 1.15, MAT.ceramic, 18); for(let i = 0; i < 5; i++) leaf(px + rr(-.1, .1), py + rr(-.1, .1), z + 1.2 + rr(0, .18), rr(.06, .1), MAT.leafA); }
     at(F, 0, D, n2 + .01, Lw, z, top, MAT.cabinet, 0); at(F, D, D + .02, Lw - .08, Lw - .06, z + .9, z + 1.4, MAT.steel, 0);                     // larder
   }
   function baseRun(F, z, o){ const D = F.L, Lw = F.W;
     at(F, .03, D - .06, 0, Lw, z, z + .1, MAT.blackMatte, 0); at(F, 0, D, 0, Lw, z + .1, z + .86, MAT.cabinet, .005); at(F, 0, D + .02, -.01, Lw + .01, z + .86, z + .9, MAT.worktop, .004);
     if(o === 'hob'){ at(F, D * .15, D * .85, Lw * .3, Lw * .7, z + .9, z + .905, MAT.tvGlass, 0); }
     if(o === 'sink'){ at(F, .12, D - .1, Lw * .25, Lw * .25 + .6, z + .9, z + .905, MAT.blackMatte, 0); const [px, py] = pt(F, .06, Lw * .25 + .3); cyl(px, py, .015, .015, z + .9, z + 1.2, MAT.steel, 8); }
-    if(o === 'plain' && Lw > 1.4){ const [px, py] = pt(F, D / 2, Lw * .7); cyl(px, py, .08, .06, z + .9, z + 1.2, MAT.ceramic, 18); ball(px, py, z + 1.3, .12, MAT.leafB); lampAt(F, D / 2, Lw * .25, z + .9); }
+    if(o === 'plain' && Lw > 1.4){ const [px, py] = pt(F, D / 2, Lw * .7); cyl(px, py, .08, .06, z + .9, z + 1.2, MAT.ceramic, 18); leaf(px, py, z + 1.3, .12, MAT.leafB); lampAt(F, D / 2, Lw * .25, z + .9); }
   }
   function lampAt(F, u, v, z){ const [px, py] = pt(F, u, v); cyl(px, py, .05, .07, z, z + .28, MAT.ceramic); cyl(px, py, .11, .14, z + .28, z + .46, MAT.shade); glow(px, py, z + .38, .8); pool(px, py, 1.1, .22, .045); }
   function chestRun(F, z){ const D = F.L, Lw = F.W, n = Math.max(1, Math.round(Lw / .76)), cw = Lw / n;
@@ -333,7 +338,7 @@ function makeFurniture(ctx){
     rb(x + w * .18 + .34, x + w * .18 + .36, y + .14, y + .34, z + 1.22, z + 1.24, MAT.blackMatte, 0);
     rb(x + w * .62 - .06, x + w * .62 + .36, y + d / 2 - .27, y + d / 2 + .27, z + .93, z + .934, MAT.tvGlass, 0);
     cyl(x + w * .88, y + d * .4, .17, .1, z + .93, z + 1.0, MAT.blackMatte, 24); for(let i = 0; i < 5; i++) ball(x + w * .88 + rr(-.08, .08), y + d * .4 + rr(-.08, .08), z + 1.03, .045, MAT.orange);
-    cyl(x + w * .08 + .1, y + d * .35, .07, .06, z + .93, z + 1.2, MAT.ceramic, 18); for(let i = 0; i < 6; i++) ball(x + w * .08 + .1 + rr(-.12, .12), y + d * .35 + rr(-.12, .12), z + 1.25 + rr(0, .2), rr(.05, .09), MAT.leafA);
+    cyl(x + w * .08 + .1, y + d * .35, .07, .06, z + .93, z + 1.2, MAT.ceramic, 18); for(let i = 0; i < 6; i++) leaf(x + w * .08 + .1 + rr(-.12, .12), y + d * .35 + rr(-.12, .12), z + 1.25 + rr(0, .2), rr(.05, .09), MAT.leafA);
   }
 
   /* ---- machines in the engineering lab ---- */
@@ -378,15 +383,15 @@ function makeFurniture(ctx){
       case 'stool': { const [, x, y] = it; rb(x - .21, x + .21, y - .2, y + .2, z + .66, z + .76, MAT.greyFab, .04); rb(x - .2, x + .2, y + .14, y + .2, z + .76, z + 1.0, MAT.greyFab, .03);
         for(const [dx, dy] of [[-.15, -.15], [.15, -.15], [-.15, .15], [.15, .15]]) seg([x + dx * .8, y + dy * .8, z + .66], [x + dx, y + dy, z], .012, MAT.blackMatte); rb(x - .16, x + .16, y - .17, y - .15, z + .25, z + .27, MAT.blackMatte, 0); return; }
       case 'stable': cyl(it[1], it[2], it[3], it[3], z + .44, z + .48, MAT.nero, 28); cyl(it[1], it[2], .05, .05, z, z + .44, MAT.blackMatte, 12); cyl(it[1], it[2], it[3] * .6, it[3] * .6, z, z + .02, MAT.blackMatte, 24); return;
-      case 'filter': cyl(it[1], it[2], it[3], it[3], z, z + 1.5, MAT.metal, 20); return;
+      case 'filter': X.sandFilter(it[1], it[2], it[3], z); return;
       case 'ctable': { const [, x, y, w, d] = it; rb(x + .08, x + w - .08, y + .08, y + d - .08, z, z + .06, MAT.blackMatte, 0); rb(x, x + w, y, y + d, z + .06, z + .36, MAT.nero, .02);
         if(w > 1 || d > 1){ const cx = x + w * .3, cy = y + d / 2; rb(cx - .16, cx + .16, cy - .12, cy + .12, z + .36, z + .4, MAT.sofaLight, .005); rb(cx - .13, cx + .13, cy - .1, cy + .1, z + .4, z + .43, MAT.rust, .005);
-          cyl(x + w * .7, y + d / 2, .14, .08, z + .36, z + .43, MAT.ceramic, 22); ball(x + w * .52, y + d * .3, z + .45, .06, MAT.leafB); } return; }
+          cyl(x + w * .7, y + d / 2, .14, .08, z + .36, z + .43, MAT.ceramic, 22); leaf(x + w * .52, y + d * .3, z + .45, .06, MAT.leafB); } return; }
       case 'table': case 'dtable': { const [, x, y, w, d, n] = it; rb(x, x + w, y, y + d, z + .72, z + .76, MAT.oakV, .015);
         rb(x + .25, x + .35, y + .1, y + d - .1, z, z + .72, MAT.blackMatte, 0); rb(x + w - .35, x + w - .25, y + .1, y + d - .1, z, z + .72, MAT.blackMatte, 0);
         if(t === 'dtable'){ const side = Math.max(1, Math.floor((n - 2) / 2)); for(let i = 0; i < side; i++){ const cx = x + w * (i + .5) / side - .25; chair(cx, y - .62, 'N', z); chair(cx, y + d + .12, 'S', z); }
           if(n > side * 2){ chair(x - .62, y + d / 2 - .25, 'W', z); chair(x + w + .12, y + d / 2 - .25, 'E', z); }
-          cyl(x + w / 2, y + d / 2, .1, .07, z + .76, z + .96, MAT.ceramic, 18); for(let i = 0; i < 5; i++) ball(x + w / 2 + rr(-.1, .1), y + d / 2 + rr(-.1, .1), z + 1.0 + rr(0, .14), rr(.05, .08), MAT.olea); } return; }
+          cyl(x + w / 2, y + d / 2, .1, .07, z + .76, z + .96, MAT.ceramic, 18); for(let i = 0; i < 5; i++) leaf(x + w / 2 + rr(-.1, .1), y + d / 2 + rr(-.1, .1), z + 1.0 + rr(0, .14), rr(.05, .08), MAT.olea); } return; }
       case 'desk': { const [, x, y, w, d] = it; rb(x, x + w, y, y + d, z + .72, z + .76, MAT.walnut, .01); rb(x, x + .04, y, y + d, z, z + .72, MAT.walnut, 0); rb(x + w - .04, x + w, y, y + d, z, z + .72, MAT.walnut, 0);
         if(/Office|Lab/.test(roomName(x + w / 2, y + d / 2)) && w > 1.6){ const F = frame(x, y, w, d, BACK[facing(x, y, w, d)]); at(F, .08, .12, w / 2 - .45, w / 2 + .45, z + .86, z + 1.36, MAT.tvGlass, .01); at(F, .1, .14, w / 2 - .05, w / 2 + .05, z + .76, z + .88, MAT.blackMatte, 0); at(F, .35, .5, w / 2 - .22, w / 2 + .22, z + .76, z + .78, MAT.blackMatte, .005); }
         lamp(x + w - .2, y + .2, z + .76); return; }
@@ -434,7 +439,7 @@ function makeFurniture(ctx){
       case 'fire': { const [, x, y, w, d] = it; rb(x, x + w, y, y + d, z - .05, z + .02, MAT.blackMatte, 0); rb(x + .05, x + w - .05, y + .08, y + d - .08, z + .02, z + .1, MAT.fire, 0); return; }
       case 'equip': { const [, x, y, w, d, l] = it;
         if(l === 'CNC') return cncMachine(x, y, w, d, z); if(l === 'ROBOT') return robotArm(x, y, w, d, z);
-        rb(x, x + w, y, y + d, z, z + 1.9, MAT.equip, .02); rb(x + .1, x + Math.min(w, .6), y - .005, y + .01, z + 1.1, z + 1.4, MAT.blackMatte, 0); return; }
+        X.equip(x, y, w, d, l, z); return; }
       case 'rack': { const [, x, y, w, d] = it; rb(x, x + w, y, y + d, z, z + 2, MAT.blackMatte, .01); for(let h = .2; h < 1.3; h += .12) rb(x + .05, x + w - .05, y - .005, y + .005, z + h, z + h + .01, MAT.ledBlue, 0); return; }
       case 'treadmill': { const [, x, y, w, d] = it; rb(x, x + w, y, y + d, z, z + .22, MAT.blackMatte, .04); rb(x + .1, x + w - .1, y + .3, y + d - .1, z + .22, z + .24, MAT.charcoal, 0); rb(x + .05, x + w - .05, y, y + .12, z, z + 1.25, MAT.blackMatte, .02); return; }
       case 'screen': { const [, x, y, w, d] = it; const top = Math.min(CUT, z + 2.6), m = new T.Mesh(new T.BoxGeometry(w, top - z - .35, d), MAT.film);   // a still on the screen
@@ -442,10 +447,7 @@ function makeFurniture(ctx){
         rb(x - .02, x + w + .1, y - .05, y + d + .05, z, z + .03, MAT.led, 0); return; }
       case 'mat': { const [, x, y, w, d] = it; rb(x, x + w, y, y + d, z, z + .015, MAT.charcoal, .005); return; }
       case 'wd': { const [, x, y] = it; rb(x, x + .62, y, y + .6, z, z + .85, MAT.ceramic, .03); return; }
-      case 'car': { const [, x, y, w, d] = it; const along = w > d, L = along ? w : d, W = along ? d : w; const F = frame(x, y, w, d, along ? 'W' : 'N');
-        at(F, .05, L - .05, .02, W - .02, z + .25, z + .78, MAT.car, .22); at(F, L * .3, L * .82, .12, W - .12, z + .75, z + 1.3, MAT.smoked, .2);
-        for(const [u, v] of [[.75, .02], [.75, W - .2], [L - .8, .02], [L - .8, W - .2]]){ const [a, b, c, e] = F.R(u - .32, u + .32, v, v + .18); const m = new T.Mesh(new T.CylinderGeometry(.33, .33, .18, 20), MAT.tyre);
-          m.rotation[along ? 'x' : 'z'] = Math.PI / 2; m.position.copy(P((a + b) / 2, z + .33, (c + e) / 2)); add(m); } return; }
+      case 'car': X.car(it[1], it[2], it[3], it[4], z); return;
       case 'planter': { const [, x, y, d] = it; d >= .6 || room(x, y) ? olive(x, y, Math.max(d, .55), z) : plant(x, y, d, z); return; }
     }
   }
@@ -499,14 +501,12 @@ function makeFurniture(ctx){
       else if(t === 'slats') onWall(d[1], d[4], d[2], d[3], 0, .04, z + d[5], z + d[6], MAT.slats, 0);
       else if(t === 'riser'){ const [, x1, x2, y1, y2, h] = d; rb(x1, x2, y1, y2, z, z + h, MAT.carpet, 0); rb(x1, x1 + .02, y1 + .05, y2 - .05, z + h - .03, z + h - .01, MAT.led, 0); } }
     bedArt(k, z); };
+  furn.seg = seg;
   return furn;
 }
 
-/* ---------- trees with layered canopies ---------- */
-function tree(ctx, x, y, sc = 1, z = 0){ const {P, add} = ctx;
-  const tr = new T.Mesh(new T.CylinderGeometry(.11 * sc, .2 * sc, 2.4 * sc, 8), MAT.bark); tr.position.copy(P(x, z + 1.2 * sc, y)); add(tr);
-  for(let i = 0; i < 5; i++){ const r = rr(.7, 1.15) * sc, m = new T.Mesh(new T.IcosahedronGeometry(r, 1), rnd() < .5 ? MAT.leafA : MAT.leafB); m.scale.y = .78;
-    m.position.copy(P(x + rr(-.8, .8) * sc, z + rr(2.4, 3.4) * sc, y + rr(-.8, .8) * sc)); add(m); } }
+/* ---------- garden and forest trees ---------- */
+const trees = ctx => window.HX_TREES({P:ctx.P, add:ctx.add, MAT, rr, rnd});
 
 /* ---------- light pools: warm light on floors and tables, one instanced draw ---------- */
 function poolMesh(list, P){ if(!list.length) return null; const geo = new T.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
@@ -536,5 +536,5 @@ function pipeline(renderer, scene, camera){
     setSize(w, h){ composer.setSize(w, h); ssao.setSize(w, h); bloom.setSize(w, h); }};
 }
 
-window.HX_LOOK = {materials, floorMat, makeFurniture, tree, poolMesh, pipeline, TX, get MAT(){ return MAT; }};
+window.HX_LOOK = {materials, floorMat, makeFurniture, trees, seed, poolMesh, pipeline, TX, get MAT(){ return MAT; }};
 })();

@@ -193,7 +193,9 @@ simple('chest', (.035, .037, .04), .32, .6); simple('equip', (.5, .52, .53), .45
 simple('robot', (.82, .81, .78), .35); simple('orange', (.8, .3, .06), .45); simple('red', (.55, .05, .035), .45); simple('kraft', (.4, .28, .16), .85)
 simple('ceramic', (.86, .85, .83), .08, **{'Coat Weight': .5}); simple('bathIn', (.8, .82, .82), .05); simple('mirror', (.95, .95, .95), .02, 1.0)
 simple('tvGlass', (.004, .004, .005), .04, **{'Coat Weight': 1.0}); simple('smoked', (.02, .025, .028), .05, .3)
-simple('car', (.035, .035, .04), .3, .9, **{'Coat Weight': 1.0}); simple('tyre', (.015, .015, .015), .9)
+for n, c in (('carA', (.017, .02, .022)), ('carB', (.33, .35, .36)), ('carC', (.62, .60, .55))): simple(n, c, .28, .6 if n != 'carC' else .1, **{'Coat Weight': 1.0})
+simple('tyre', (.015, .015, .015), .9); simple('machine', (.58, .57, .53), .42, .2); simple('genset', (.20, .17, .115), .5, .2); simple('copper', (.50, .20, .09), .3, 1.0)
+m, nt, p = simple('roofing', (.30, .28, .25), .95); put(p, 'Base Color', mix(nt, (.36, .335, .30), (.17, .16, .145), noise(nt, tex_coord(nt), 60, 3)))
 m, nt, p = simple('peg', (.68, .66, .62), .8); v = tex_coord(nt)
 t, fac = brick(nt, v, .025, .025, (.68, .66, .62), (.68, .66, .62), (.05, .05, .05), .006, 0.0); put(p, 'Base Color', t)
 m, nt, p = simple('pot', (.6, .58, .55), .8); put(p, 'Normal', bump(nt, noise(nt, tex_coord(nt), 40, 3), .2))
@@ -203,13 +205,14 @@ for n, c in (('linen', (.80, .78, .74)), ('duvet', (.72, .69, .64)), ('sofa', (.
              ('olive', (.22, .24, .15)), ('rust', (.42, .17, .08)), ('cinema', (.03, .032, .036)), ('greyFab', (.16, .15, .14)), ('taupe', (.26, .22, .18))):
     fabric(n, c)
 fabric('boucle', (.70, .66, .58), .8, 90); fabric('boucleDark', (.16, .15, .135), .6, 90)
-fabric('rug', (.62, .58, .52), .4, 120); fabric('rugDark', (.12, .11, .1), .4, 120); fabric('carpet', (.025, .025, .03), .4, 200)
+fabric('rug', (.62, .58, .52), .4, 120); fabric('rugDark', (.12, .11, .1), .4, 120); fabric('carpet', (.025, .025, .03), .4, 200); fabric('curtain', (.58, .52, .44), .3, 160)
 for n, c in (('olea', (.10, .13, .07)), ('leafA', (.06, .11, .035)), ('leafB', (.09, .14, .05))):
     m, nt, p = simple(n, c, .55, **{'Subsurface Weight': .15})
+simple('fir', (.035, .06, .025), .7)
 m, nt, p = simple('bark', (.10, .08, .065), .9); put(p, 'Normal', bump(nt, noise(nt, tex_coord(nt, (8, 8, 1)), 6, 4), .6, .01))
 # light sources
 emissive('led', (1.0, .72, .42), 14.0); emissive('bulb', (1.0, .8, .55), 30.0); emissive('fire', (1.0, .42, .1), 22.0)
-emissive('ledBlue', (.6, .75, 1.0), 4.0)
+emissive('ledBlue', (.6, .75, 1.0), 4.0); emissive('ledGreen', (.3, .9, .45), 3.0); emissive('headlamp', (1.0, .9, .75), 1.5); emissive('taillamp', (.9, .06, .03), .8)
 m, nt, p = simple('shade', (.95, .88, .76), .9, **{'Transmission Weight': .6}); put(p, 'Emission Color', rgba((1, .74, .45))); put(p, 'Emission Strength', 2.5)
 m, nt, p = simple('screen', (.6, .6, .6), .6)
 
@@ -338,7 +341,7 @@ STUDIO = gradient_world('Studio', [(0, (.012, .011, .01)), (.5, (.02, .018, .016
 DUSK.use_fake_user = STUDIO.use_fake_user = True   # render.py switches between them; keep both in the file
 scene.world = DUSK
 
-# ---------------------------------------------------------------- foliage: the explorer's leaf blobs become clouds of real leaves
+# ---------------------------------------------------------------- foliage for the garden and the forest (indoor plants arrive with their leaves)
 def leafy(bm, centre, rx, ry, rz, n, size, mat_index):
     """n small leaf cards, randomly turned, filling an ellipsoid around centre (denser towards the outside)."""
     for _ in range(n):
@@ -347,26 +350,6 @@ def leafy(bm, centre, rx, ry, rz, n, size, mat_index):
         a = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))).normalized(); b = a.orthogonal().normalized(); c2 = a.cross(b)
         q = [bm.verts.new(p + (b * sx + c2 * sy) * s) for sx, sy in ((-.5, 0), (0, -.17), (.5, 0), (0, .17))]   # a narrow, pointed leaf
         bm.faces.new(q).material_index = mat_index
-
-def refoliate(o, size):
-    bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.0005); bm.verts.ensure_lookup_table()
-    seen, blobs = set(), []
-    for v in bm.verts:
-        if v.index in seen: continue
-        stack, pts = [v], []; seen.add(v.index)
-        while stack:
-            a = stack.pop(); pts.append(a.co.copy())
-            for e in a.link_edges:
-                b = e.other_vert(a)
-                if b.index not in seen: seen.add(b.index); stack.append(b)
-        c = sum(pts, Vector()) / len(pts); blobs.append((c, max((p - c).length for p in pts)))
-    bm.free(); out = bmesh.new()
-    for c, r in blobs: leafy(out, c, r * 1.15, r * 1.15, r * .95, max(30, min(700, int(200 * (r / .12) ** 2))), size, 0)
-    out.to_mesh(o.data); out.free()
-LEAVES = {'olea': .085, 'leafA': .075, 'leafB': .075}
-for o in list(bpy.data.objects):
-    if o.type == 'MESH' and o.material_slots and o.material_slots[0].material and o.material_slots[0].material.name in LEAVES and o.users_collection[0].name in ('Site', 'House', 'Basement', 'Cutaway'):
-        refoliate(o, LEAVES[o.material_slots[0].material.name])
 
 # ---------------------------------------------------------------- the workshop and lab: linear lights across the ceiling, as on the board
 for r in ex['rooms']:

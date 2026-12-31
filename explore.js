@@ -20,7 +20,7 @@ const DOT_TEX = HX_LOOK.TX.dot;
 const M = {
   base:std(0x2c2823,.9), plinth:std(0x1d1a17,.8), cap:std(0xf1ede6,.9), conc:L.extConc, darkStone:L.darkStone, trav:L.travertine, slats:L.slats, wall:L.plaster,
   glass:L.glass, glassLit:L.glassLit, deck:L.pavers, grass:L.grass, gravel:L.gravel, tile:L.tile, water:L.water, fire:L.fire, gh:L.gh,
-  blk:L.blackMatte, white:L.ceramic, stone:L.worktop, court:L.court, led:L.led, roof:L.extConc,
+  blk:L.blackMatte, white:L.ceramic, stone:L.worktop, court:L.court, led:L.led, roof:L.extConc, roofTop:L.roofing,
   world:Object.assign(L.grass.clone(), {color:lin(0x7c8866)}), road:std(0x1c1b1a,.95)
 };
 for(const [k, m] of Object.entries(M)) if(!m.name) m.name = k;
@@ -56,7 +56,7 @@ function walls(k, {top, ext, glass, mullions, cap}){
   const ops = [];
   for(const [[x1,y1],[x2,y2]] of GLAZING[k]){ const h=y1===y2; ops.push({h,c:h?y1:x1,a:Math.min(h?x1:y1,h?x2:y2),b:Math.max(h?x1:y1,h?x2:y2),z1:0,z2:top,glass:1}); }
   for(const [[x1,y1],[x2,y2],s,hd] of WINDOWS[k]){ const h=y1===y2; ops.push({h,c:h?y1:x1,a:Math.min(h?x1:y1,h?x2:y2),b:Math.max(h?x1:y1,h?x2:y2),z1:Math.min(s,top),z2:Math.min(hd,top),glass:1}); }
-  for(const [x,y,ax,w,type] of DOORS[k]){ const h=ax==='h'; ops.push({h,c:h?y:x,a:h?x:y,b:(h?x:y)+w,z1:0,z2:Math.min(top, type==='piv' ? 3.0 : 2.4),door:type}); }
+  for(const [x,y,ax,w,type,hinge,sw] of DOORS[k]){ const h=ax==='h'; ops.push({h,c:h?y:x,a:h?x:y,b:(h?x:y)+w,z1:0,z2:Math.min(top, type==='piv' ? 3.0 : 2.4),door:type,hinge,sw}); }
   for(const r of runsOf(k)){ const isExt = onOutline(k, r), t = isExt?.3:.14;
     const mid = (r.a+r.b)/2, out = isExt && (r.h ? inPoly(mid, r.c+.2, O) : inPoly(r.c+.2, mid, O)) ? -1 : 1;
     const W = (a,b,z1,z2) => { if(z2-z1 <= .001) return; const ea = Math.abs(a-r.a)<1e-6 ? t/2 : 0, eb = Math.abs(b-r.b)<1e-6 ? t/2 : 0;
@@ -68,10 +68,37 @@ function walls(k, {top, ext, glass, mullions, cap}){
       if(p.z1>.01) W(a,b,0,p.z1); if(p.z2<top-.01) W(a,b,p.z2,top);
       if(p.glass && p.z2>p.z1){ along(r.h,r.c,a,b,p.z1,p.z2,.03,glass); if(cap && p.z2>=top-.01) along(r.h,r.c,a,b,top-.03,top+.006,.07,M.blk);
         if(mullions){ const n = Math.max(1, Math.round((b-a)/2.4)); for(let i=0;i<=n;i++){ const q = a+(b-a)*i/n; along(r.h,r.c,q-.035,q+.035,p.z1,p.z2,.09,M.blk); } along(r.h,r.c,a,b,p.z2-.06,p.z2,.09,M.blk); } }
-      if(mullions && p.door==='piv') along(r.h,r.c,a,b,0,p.z2,.08,M.slats); } }
+      if(p.door) doorway(k, r, p, a, b, mullions); } }
   for(const [[x1,y1],[x2,y2],t] of EXTRA_WALLS[k]||[]){ const h=y1===y2; along(h,h?y1:x1,h?x1:y1,h?x2:y2,0,top,t,M.wall); }
   for(const [[x1,y1],[x2,y2]] of BALUSTRADE[k]||[]){ const h=y1===y2; along(h,h?y1:x1,h?x1:y1,h?x2:y2,0,1.1,.03,M.glass); }
 }
+/* a door in its opening: slim black frame, and the leaf standing ajar the way the plan swings it */
+function doorway(k, r, p, a, b, closed){ const {h, c, z2, door, hinge, sw} = p, t = onOutline(k, r) ? .33 : .18, w = b-a; if(door==='op') return;
+  for(const q of [a, b-.035]) along(h,c,q,q+.035,0,z2,t,M.blk); if(z2 < CUT-.01 || closed) along(h,c,a,b,z2-.035,z2,t,M.blk);
+  const leaf = (hp, dir, len, side, deg, mat) => { const q = deg*Math.PI/180, along1 = Math.cos(q)*dir, out = Math.sin(q)*side, dx = h?along1:out, dy = h?out:along1, ox = h?hp:c, oy = h?c:hp;
+    const put = (d, l, z1, zz, th, m) => { const e = new T.Mesh(new T.BoxGeometry(l, zz-z1, th), m); e.position.copy(P(ox+dx*d, (z1+zz)/2, oy+dy*d)); e.rotation.y = -Math.atan2(dy, dx); grp.add(e); };
+    put(len/2, len, .015, z2-.045, .045, mat); if(len > .5) put(len-.09, .13, .98, 1.0, .13, L.steel); };
+  const side = sw==='-' ? -1 : 1;
+  if(door==='sw') leaf(hinge==='e' ? b-.04 : a+.04, hinge==='e' ? -1 : 1, w-.08, side, 72, L.walnut);
+  else if(door==='dbl'){ leaf(a+.04, 1, w/2-.045, side, 72, L.walnut); leaf(b-.04, -1, w/2-.045, side, 72, L.walnut); }
+  else if(door==='sl') along(h,c,a+w*.52,b,.015,z2-.045,.04,L.walnut);
+  else if(door==='piv'){ if(closed) along(h,c,a,b,0,z2,.08,M.slats); else leaf(a+.04, 1, w-.08, 1, 38, M.slats); }
+  else if(door==='gar'){ along(h,c,a,b,0,z2,.05,L.cabinet); for(let q=.5;q<z2-.05;q+=.5) along(h,c,a+.03,b-.03,q,q+.012,.056,M.blk); }
+  else if(door==='lift'){ along(h,c,a,(a+b)/2-.004,0,z2,.05,L.steel); along(h,c,(a+b)/2+.004,b,0,z2,.05,L.steel); } }
+/* gathered curtains at both ends of the glass in bedrooms and living rooms */
+function curtains(k, top){ const hang = (h, c, s1, s2) => { const N = 44, pos = [], idx = [], n = (s2-s1)/.085; for(let i=0;i<=N;i++){ const t = i/N, s = s1+(s2-s1)*t, o = Math.sin(t*n*Math.PI*2)*.045 + Math.sin(t*n*2.3)*.012; for(const z of [.03, top]){ const q = P(h?s:c+o, z, h?c+o:s); pos.push(q.x,q.y,q.z); } }
+    for(let i=0;i<N;i++){ const j = i*2; idx.push(j,j+2,j+1,j+1,j+2,j+3); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.computeVertexNormals(); grp.add(new T.Mesh(g, L.curtain)); };
+  for(const r of levelRooms(k)){ if(!['sleep','live'].includes(r.k) || /Cinema|Gym|Sunroom|Kitchen|Nook/.test(r.n)) continue;
+    for(const [x,y,w,h] of r.r) for(const [eh,ec,ea,eb,dir] of [[true,y,x,x+w,1],[true,y+h,x,x+w,-1],[false,x,y,y+h,1],[false,x+w,y,y+h,-1]])
+      for(const [[x1,y1],[x2,y2]] of GLAZING[k]){ const hz = y1===y2; if(hz!==eh || Math.abs((hz?y1:x1)-ec) > 1e-6) continue;
+        const lo = Math.max(ea, Math.min(hz?x1:y1, hz?x2:y2)), hi = Math.min(eb, Math.max(hz?x1:y1, hz?x2:y2)); if(hi-lo < 1.6) continue; const q = Math.min(.62, (hi-lo)*.16);
+        hang(eh, ec+dir*.24, lo+.12, lo+.12+q); hang(eh, ec+dir*.24, hi-.12-q, hi-.12); } } }
+/* the open stair: stone treads on two steel stringers, with a rail on the living side */
+function stair(top, seg){ for(let i=0;i<19;i++){ const x = 19.5+i*.29, z = (i+1)*.184; if(z < top) box(x,x+.29,12.6,14,z-.06,z,M.stone); }
+  const at = (z0, lim) => { const e = Math.min(19, (lim-z0)/.184); return [19.5+e*.29, z0+e*.184]; };
+  for(const y of [12.86, 13.74]){ const [x2,z2] = at(-.02, top-.06); seg([19.5,y,-.0], [x2,y,z2], .045, M.blk, 10); }
+  { const [x2,z2] = at(1.02, top-.03); seg([19.5,13.96,1.02], [x2,13.96,z2], .022, M.blk, 12); for(const o of [.35,.68]){ const [a,b] = at(o, top-.03); seg([19.5,13.96,o], [a,13.96,b], .008, L.steel, 8); }
+    for(let i=0;i<19;i+=3){ const x = 19.62+i*.29, z = (i+1)*.184, zt = Math.min(top-.03, z+.92); if(z < top-.2) seg([x,13.96,z], [x,13.96,zt], .014, M.blk, 8); } } }
 /* merge every static mesh in a group by material: a level becomes a few dozen draw calls */
 function merge(g){
   g.updateMatrixWorld(true); const by = new Map();
@@ -121,15 +148,16 @@ const riserAt = (k, it) => (DRESS[k] || []).filter(d => d[0]==='riser' && it[1]>
 function finish(root){ merge(grp); const pm = HX_LOOK.poolMesh(POOLS, P); if(pm) root.add(pm); POOLS = []; LEVEL = null; }
 
 /* ---------- cutaway of one level (pickable floors), floating on its own plinth like a model ---------- */
+const SEED = {G:11, F:23, B:37, site:5};
 const CUTL = {};
-function buildCut(k){
+function buildCut(k){ HX_LOOK.seed(SEED[k]);
   const root = new T.Group(); grp = new T.Group(); root.add(grp); root.position.y = CUT_Y[k]; LEVEL = k; POOLS = [];
   slab(k==='G' ? COURT : LEVELS[k].outline, -.9, -.02, M.plinth, k==='F' ? [VOID] : k==='G' ? [POOL_HOLE] : []);
   walls(k, {top:CUT, ext:k==='F' ? M.trav : k==='G' ? M.darkStone : M.conc, glass:M.glass, cap:true});
   for(const it of FURN[k]) furnCut(it, .02 + riserAt(k, it));
   furnCut.dress(k, .02, DRESS[k]);
-  if(k==='G'){ for(let i=0;i<19;i++){ const x = 19.5+i*.29, z = (i+1)*.184; if(z < CUT) box(x,x+.29,12.6,14,z-.06,z,M.stone); }
-    courtyard(root); }
+  curtains(k, CUT-.02);
+  if(k==='G'){ stair(CUT, furnCut.seg); courtyard(root); }
   if(k==='F'){ box(31,34,37,46,-.25,0,M.deck); box(31,31.03,37,46,0,1.1,M.glass); box(31,34,45.97,46,0,1.1,M.glass); }
   downlights(k); finish(root);
   const floors = [];
@@ -150,15 +178,16 @@ function courtyard(root){
 
 /* ---------- the closed house: full-height storeys with lit interiors ---------- */
 const FULLL = {};
-function buildFull(k){
+function buildFull(k){ HX_LOOK.seed(SEED[k]);
   const root = new T.Group(); grp = new T.Group(); root.add(grp); root.position.y = k==='F' ? 3.5 : 0; LEVEL = k; POOLS = [];
   if(k==='G') slab(LEVELS.G.outline, -.45, -.02, M.base);
   walls(k, {top:FULL, ext:k==='F' ? M.trav : M.darkStone, glass:M.glassLit, mullions:true});
   for(const it of FURN[k]) furnFull(it, .02 + riserAt(k, it));
   furnFull.dress(k, .02, DRESS[k]);
   for(const r of levelRooms(k)) for(const [x,y,w,h] of r.r) box(x,x+w,y,y+h,0,.02,HX_LOOK.floorMat(r.k, r.n));
-  if(k==='G'){ for(let i=0;i<19;i++){ const x = 19.5+i*.29, z = (i+1)*.184; box(x,x+.29,12.6,14,z-.06,z,M.stone); }
-    slab(LEVELS.G.outline, FULL, 3.5, M.roof, [VOID]); overhang(LEVELS.G.outline, .9, 3.22, 3.5, M.roof, true);
+  curtains(k, FULL-.12);
+  if(k==='G'){ stair(FULL-.05, furnFull.seg);
+    slab(LEVELS.G.outline, FULL, 3.48, M.roof, [VOID]); slab(LEVELS.G.outline, 3.48, 3.495, M.roofTop, [VOID]); overhang(LEVELS.G.outline, .9, 3.22, 3.5, M.roof, true);
     for(const [a,b,c,d] of [[16.4,33.6,19.2,19.3],[16.2,16.3,24.4,45.6]]) box(a,b,c,d,3.06,3.1,M.led); }
   if(k==='F'){ box(31,34,37,46,-.25,0,M.deck); box(31,31.03,37,46,0,1.1,M.glass); box(31,34,45.97,46,0,1.1,M.glass); }
   downlights(k); finish(root);
@@ -167,7 +196,7 @@ function buildFull(k){
 }
 function buildRoof(){
   const root = new T.Group(); grp = new T.Group(); root.add(grp);
-  if(FLAT_ROOF){ slab(LEVELS.F.outline, 6.65, 7.05, M.roof); overhang(LEVELS.F.outline, 1.2, 6.78, 7.05, M.roof, true);
+  if(FLAT_ROOF){ slab(LEVELS.F.outline, 6.65, 7.03, M.roof); slab(LEVELS.F.outline, 7.03, 7.045, M.roofTop); overhang(LEVELS.F.outline, 1.2, 6.78, 7.05, M.roof, true);
     for(const [x,y,w,d] of [[18,11,5,1.6],[35.5,12,3,2],[10,28,2.6,4],[36,30,2.6,4]]){ box(x,x+w,y,y+d,7.05,7.3,M.glassLit); box(x-.1,x+w+.1,y-.1,y+d+.1,7.05,7.12,M.blk); }
     box(27.2,30.3,10.2,15.3,7.05,8.1,M.trav); }
   else { for(const rf of ROOFS){ const v = [], Q = (x,z,y) => P(x,z,y).toArray(); const tri = (a,b,c) => v.push(...a,...b,...c), quad = (a,b,c,d) => { tri(a,b,c); tri(a,c,d); };
@@ -182,7 +211,7 @@ function buildRoof(){
 
 /* ---------- the site: pool court, garden, wall, lights and the landscape beyond ---------- */
 function glowAt(x, y, h, size, mat=L.glow){ const s = new T.Sprite(mat); s.position.copy(P(x,h,y)); s.scale.set(size,size,1); grp.add(s); return s; }
-function buildSite(){
+function buildSite(){ HX_LOOK.seed(SEED.site);
   const root = new T.Group(); grp = new T.Group(); root.add(grp);
   const {x0, x1, y1} = PLOT;
   // ground inside the wall: lawn, with paved forecourt, service yard and pool deck flush with the floor
@@ -196,7 +225,8 @@ function buildSite(){
   const [lx,ly,lw,lh] = GARDEN.lawn, [cx,cy,cw,ch] = GARDEN.court, [hx,hy,hw,hh] = GARDEN.house, [px,py,pw,ph] = GARDEN.pit;
   box(cx,cx+cw,cy,cy+ch,-.46,-.43,M.court);
   for(const [a,b,c,d] of [[cx+.9,cx+.97,cy,cy+ch-1.2],[cx+cw-.97,cx+cw-.9,cy,cy+ch-1.2],[cx+cw/2-2.45,cx+cw/2+2.45,cy+ch-5.8,cy+ch-5.73],[cx,cx+cw,cy+ch-.07,cy+ch],[cx,cx+cw,cy,cy+.07]]) box(a,b,c,d,-.43,-.42,M.white);
-  box(hx,hx+hw,hy,hy+hh,-.46,2.1,M.gh); for(let x=hx;x<=hx+hw+.01;x+=1) box(x-.04,x+.04,hy,hy+hh,-.46,2.1,M.blk); box(hx,hx+hw,hy,hy+hh,2.1,2.16,M.blk);
+  box(hx,hx+hw,hy,hy+hh,-.46,2.1,M.gh); for(let x=hx;x<=hx+hw+.01;x+=1) box(x-.04,x+.04,hy,hy+hh,-.46,2.1,M.blk); for(let y=hy;y<=hy+hh+.01;y+=1.25) box(hx,hx+hw,y-.03,y+.03,2.08,2.15,M.blk); box(hx-.04,hx+.02,hy,hy+hh,2.08,2.15,M.blk); box(hx+hw-.02,hx+hw+.04,hy,hy+hh,2.08,2.15,M.blk);
+  for(let x=hx+.5;x<hx+hw;x+=1.5){ box(x,x+1,hy+.5,hy+hh-.5,-.46,.15,M.slats); const t = HX_LOOK.trees({P, add:m => grp.add(m)}); for(let y=hy+.9;y<hy+hh-.5;y+=.8) t.bush(x+.5, y, .15, .42); }
   box(px,px+pw,py,py+ph,-.9,-.86,M.deck);
   for(const [a,b,c,d] of [[px+.2,px+.8,py+.2,py+ph-.2],[px+pw-.8,px+pw-.2,py+.2,py+ph-.2],[px+.8,px+pw-.8,py+ph-.8,py+ph-.2]]) box(a,b,c,d,-.86,-.45,L.sofaLight);
   box(px+pw/2-1.1,px+pw/2+1.1,py+ph/2-.6,py+ph/2+.6,-.86,-.55,M.blk); box(px+pw/2-.9,px+pw/2+.9,py+ph/2-.4,py+ph/2+.4,-.55,-.5,M.fire);
@@ -206,11 +236,12 @@ function buildSite(){
   box(1.8,9.2,-.2,-.05,-.5,2.48,M.slats);
   box(17,30,3,10,3.35,3.6,M.blk); box(17.2,29.8,3.2,3.35,3.32,3.35,M.led); box(17.9,18.1,8.5,8.7,-.46,3.35,M.blk); box(28.9,29.1,8.5,8.7,-.46,3.35,M.blk);
   for(const c of FORECOURT_CARS) furnCut(['car',...c], -.46);
-  for(const [x,y] of TREES) HX_LOOK.tree({P, add:m => grp.add(m)}, x, y, 1, -.5);
+  const TR = HX_LOOK.trees({P, add:m => grp.add(m)});
+  for(const [x,y] of TREES) TR.broad(x, y, 1, -.5, 1);
   // landscape beyond the wall: lawn fading into the dusk, a road and a ring of trees
   const w = new T.Mesh(new T.PlaneGeometry(1600,1600), M.world); w.rotation.x = -Math.PI/2; w.position.y = -.52; w.receiveShadow = false; w.userData.keep = 1; root.add(w);
   box(-80,130,-14,-6,-.515,-.5,M.road);
-  for(let i=0;i<70;i++){ const a = i/70*Math.PI*2, r = 58+rnd()*40; HX_LOOK.tree({P, add:m => grp.add(m)}, 23+Math.cos(a)*r, 33+Math.sin(a)*r, 1.7+rnd()*1.2, -.5); }
+  for(let i=0;i<70;i++){ const a = i/70*Math.PI*2, r = 58+rnd()*40; const x = 23+Math.cos(a)*r, y = 33+Math.sin(a)*r; if(y > -17 && y < -3) continue; i%5 ? TR.fir(x, y, 9+rnd()*7, -.5) : TR.broad(x, y, 1.7+rnd()*.8, -.5, .8); }
   merge(grp);
   // garden lights: wall washers, path bollards, tree uplights, pool and fire
   for(let x=4;x<x1-1;x+=4.5){ glowAt(x, .9, .1, 1.1); glowAt(x, y1-.9, .1, 1.1); }
@@ -505,6 +536,7 @@ function frame(now){
   requestAnimationFrame(frame); }
 
 /* ---------- start: build the exterior first, then the cutaways in the background ---------- */
+const EXPORT = /[?&]export\b/.test(location.search);   // writing the model out for Blender: build everything, draw nothing
 resize();
 FX = HX_LOOK.pipeline(renderer, scene, camera);
 const steps = [() => { SITE = buildSite(); scene.add(SITE); }, () => buildFull('G'), () => buildFull('F'), () => { ROOF = buildRoof(); }];
@@ -512,12 +544,15 @@ function boot(i){ if(i < steps.length){ steps[i](); return setTimeout(() => boot
   controls.target.copy(P(23.5,1.5,32));
   camera.position.copy(controls.target).add(new T.Vector3().setFromSpherical(new T.Spherical(frameRadius(PLOT.h)*1.5, .55, -.2)));
   applyVisibility(); renderRooms(); renderMini(); applyUtility();
-  requestAnimationFrame(frame);
+  if(!EXPORT) requestAnimationFrame(frame);
   setTimeout(() => { $('loader').classList.add('done'); overview(3); }, 200);
   setTimeout(() => { $('hint').style.opacity = 0; }, 8000);
   for(const [k, t] of [['G',1200],['F',2200],['B',3200]]) setTimeout(() => { if(!CUTL[k]) buildCut(k); }, t); }
 /* the built model, for blender/gltf-export.js (explore.html?export writes the villa out for Blender) */
-window.HX_EXPLORER = {scene, CUTL, FULLL, CUT_Y, buildCut, buildFull, get SITE(){ return SITE; }, get ROOF(){ return ROOF; }};
-if(/[?&]export\b/.test(location.search)){ const s = document.createElement('script'); s.src = 'blender/gltf-export.js'; document.body.appendChild(s); }
+window.HX_EXPLORER = {scene, CUTL, FULLL, CUT_Y, buildCut, buildFull, state, showLevel, showExterior, focusRoom, renderer, camera, get FX(){ return FX; }, get SITE(){ return SITE; }, get ROOF(){ return ROOF; },
+  /* stand still at a plan point: used by blender/shots.js to photograph the page */
+  view(x, y, h, radius, phi, theta){ flight = null; anims.length = 0; for(const k of Object.keys(CUTL)) CUTL[k].root.position.y = CUT_Y[k]; controls.autoRotate = false; idleT = performance.now() + 1e9; controls.target.copy(P(x,h,y));
+    camera.position.copy(controls.target).add(new T.Vector3().setFromSpherical(new T.Spherical(radius, phi, theta))); camera.lookAt(controls.target); controls.update(); }};
+if(EXPORT){ const s = document.createElement('script'); s.src = 'blender/gltf-export.js'; document.body.appendChild(s); }
 boot(0);
 })();
