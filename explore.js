@@ -180,7 +180,7 @@ function buildCut(k){ HX_LOOK.seed(SEED[k]);
 }
 function poolWater(root, mat){ const w = new T.Mesh(new T.BoxGeometry(10,.05,20), mat); w.position.copy(P(25,-.12,32)); w.renderOrder = 1; root.add(w); }
 /* the same cutaway with its light computed in Blender (blender/bake_web.py): loaded after the page is up, and swapped in */
-const MODELS = '1', SMALL = innerWidth < 760, finishOf = n => /^(art|ui|tag)\d$/.test(n) ? L[n.slice(0,-1)][+n.slice(-1)] : n==='tile' ? L.tileLit : L[n] || M[n];
+const MODELS = '2', SMALL = innerWidth < 760, finishOf = n => /^(art|ui|tag)\d$/.test(n) ? L[n.slice(0,-1)][+n.slice(-1)] : n==='tile' ? L.tileLit : L[n] || M[n];
 async function loadCut(k){ const b = await HX_BAKED.load('cut_'+k, MODELS, n => finishOf(n==='glass' ? 'glassCut' : n), SMALL), root = new T.Group(), old = CUTL[k];
   root.position.y = CUT_Y[k]; b.group.position.y = -CUT_Y[k]; root.add(b.group); if(k==='G') poolWater(root, L.waterClear);
   const floors = [], unseen = new T.MeshBasicMaterial({visible:false});
@@ -357,7 +357,7 @@ const scene = new T.Scene();
 const skyMat = new T.ShaderMaterial({side:T.BackSide, depthWrite:false, fog:false,
   vertexShader:'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
   fragmentShader:'varying vec3 vD; void main(){ float h = vD.y; vec3 hor = vec3(1.0,.52,.26), mid = vec3(.36,.27,.26), top = vec3(.07,.07,.085), low = vec3(.06,.05,.045);'
-   + ' vec3 c = mix(hor, mid, smoothstep(.0,.16,h)); c = mix(c, top, smoothstep(.16,.62,h)); c = mix(c, low, smoothstep(.0,-.06,h)); gl_FragColor = vec4(c,1.); }'});
+   + ' vec3 c = mix(hor, mid, smoothstep(.0,.16,h)); c = mix(c, top, smoothstep(.16,.62,h)); c = mix(c, low, smoothstep(.0,-.06,h)); gl_FragColor = vec4(c,1.);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}'});   // phones have no post pipeline, so the sky tones itself there
 const sky = new T.Mesh(new T.SphereGeometry(700,48,24), skyMat); scene.add(sky);
 scene.fog = new T.Fog(0x4d3c30, 240, 900);
 /* two looks: the dusk sky outside, and a studio for the cutaways (soft room reflections on a dark backdrop) */
