@@ -201,7 +201,7 @@ function siteContext(k, staged){
     const {x0,x1,y1,w} = PLOT;
     s += '<rect x="'+x0+'" y="0" width="'+w+'" height="'+y1+'" fill="url(#fl-grav)"/><rect x="'+(x0+.3)+'" y="'+(y1-2.3)+'" width="'+(w-.6)+'" height="2" fill="url(#fl-grass)"/><rect x="'+(x0+.3)+'" y="26" width="'+(7.7-x0)+'" height="16" fill="url(#fl-grass)"/>';
     s += '<rect x="1.5" y=".3" width="7.7" height="8" fill="url(#fl-deck)"/><rect x="9.2" y="1.5" width="21.3" height="7.5" fill="url(#fl-deck)"/><rect x="42.3" y="10" width="'+(x1-.3-42.3)+'" height="10" fill="url(#fl-deck)"/>';
-    s += gardenSVG({lawn:'url(#fl-grass)', court:'#5f7f8f', house:'#dfeceb', pit:'url(#fl-deck)', line:'#f4f4f0', staged:true});
+    s += gardenSVG({lawn:'url(#fl-grass)', court:'#a5735c', house:'#dfeceb', pit:'url(#fl-deck)', line:'#f4f4f0', staged:true});
     s += '<rect x="1.5" y="8" width="6" height="18" fill="#b8b6af"/>' + Array.from({length:17},(_,i)=>'<line x1="1.5" y1="'+(9+i)+'" x2="7.5" y2="'+(9+i)+'" stroke="#9d9b94" stroke-width=".05"/>').join('');
     if(k!=='G') s += '<rect x="16" y="19" width="18" height="27" fill="url(#fl-deck)"/><rect x="20" y="22" width="10" height="20" fill="url(#fl-water)"/>';
     if(k==='F') s += pg(LEVELS.G.outline,{f:'#b9bdbf',s:'#8d9194',sw:.5});

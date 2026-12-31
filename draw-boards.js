@@ -18,7 +18,7 @@ function boardStats(){
 }
 const boardHead = (sub) => `<header class="b-head"><div><h3 class="b-title">VILLA CONCEPT</h3><div class="b-sub">${sub}</div></div>
   <div class="b-facts">3,000 m² PLOT <i>|</i> 3 LEVELS <i>|</i> CENTRAL POOL <i>|</i> WALLED COMPOUND</div></header>`;
-const stripFig = ([img,cap]) => `<figure><img src="images/${img}.jpg" alt="${esc(cap)}" loading="lazy"><figcaption>${esc(cap)}</figcaption></figure>`;
+const stripFig = ([img,cap]) => `<figure><img src="blender/renders/${img}.jpg" alt="${esc(cap)}" loading="lazy"><figcaption>${esc(cap)}</figcaption></figure>`;
 
 function boardFloor(k, renders, stripHTML){
   const L=LEVELS[k];
@@ -58,14 +58,14 @@ function sunPathSVG(){
 function boardOverview(){
   const bedsG = levelRooms('G').filter(r=>r.n==='Bedroom').length;
   const legend = {
-    B: ['Garage · 6 cars','Engineering room','Server room','Home cinema + gym','Staff quarters'],
+    B: ['Garage · 4 cars','Engineering room','Server room','Home cinema + gym','Staff quarters'],
     G: ['Entrance lobby','Garage · 2 cars','Living, dining, family room','Kitchen, nook, sunroom, den',`Primary suite + ${bedsG} bedrooms`],
     F: ['Master suite + terrace','Bedrooms 2–5, en-suite','Family lounge','Laundry']
   };
   const fp = k => `<div class="bo-fp"><div class="bo-fp-h"><b>${LEVEL_LABEL[k].toUpperCase()}</b><span>FFL ${zl(LEVELS[k].ffl)}</span></div><div class="bo-fp-b">${planCAD(k)}<ol>${legend[k].map(t=>`<li>${esc(t)}</li>`).join('')}</ol></div></div>`;
   const sw = [['sw-conc noise','EXPOSED CONCRETE'],...(FLAT_ROOF ? [['sw-dark noise','DARK STONE'],['sw-trav noise','TRAVERTINE']] : [['sw-seam','BLACK STANDING SEAM'],['sw-fin','WHITE FINS']]),['sw-smoke','SMOKED GLASS'],['sw-micro noise','GREY MICROCEMENT'],['sw-tile','DARK POOL TILE']];
   return `<div class="board-scroll"><article class="board bo" aria-label="Concept board, overview">
-    <div class="p bo-hero"><img src="images/c03.jpg" alt="Concept render of the pool courtyard at dusk"></div>
+    <div class="p bo-hero"><img src="blender/renders/pool.jpg" alt="Concept render of the pool courtyard at dusk"></div>
     <div class="p bo-facts"><h3 class="b-title sm">VILLA CONCEPT</h3>
       <p class="bo-list">3,000 m² PLOT<br>3 LEVELS<br>CENTRAL POOL<br>WALLED COMPOUND</p>
       <h4>MATERIALS</h4><div class="bo-sw">${sw.map(([c,t])=>`<div><span class="sw ${c}"></span><small>${t}</small></div>`).join('')}</div></div>
@@ -73,7 +73,7 @@ function boardOverview(){
     <div class="p bo-site"><h4>SITE PLAN <small>(${plotDims()} m · flat)</small></h4><p class="bo-sm">PLOT AREA: 3,000 m²</p>${sitePlanSVG()}</div>
     <div class="p bo-plans"><h4>FLOOR PLANS</h4>${fp('B')}${fp('G')}${fp('F')}</div>
     <div class="p bo-sec"><h4>SECTION A–A</h4>${sectionSVG()}<h4 style="margin-top:14px">COURTYARD ELEVATION</h4>${elevationPrecise('S')}</div>
-    <div class="bo-renders">${[['c02','ARRIVAL · FORECOURT'],['c04','DOUBLE-HEIGHT LOBBY'],['c05','MASTER BEDROOM TERRACE']].map(stripFig).join('')}</div>
+    <div class="bo-renders">${[['arrival','ARRIVAL · FORECOURT'],['lobby','DOUBLE-HEIGHT LOBBY'],['bedroom','MASTER BEDROOM TERRACE']].map(stripFig).join('')}</div>
     <div class="p bo-sun"><h4>SITE ANALYSIS</h4>${sunPathSVG()}</div>
   </article></div>`;
 }

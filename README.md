@@ -7,7 +7,7 @@ The villa has flat roofs with 1.2 m overhangs, a dark stone ground floor and a t
 ## What the page shows
 
 - **Concept boards**: an overview sheet plus one sheet per level (basement, 1st floor, 2nd floor). Each floor sheet has the staged plan in its walled site, a numbered room list with areas, plot / footprint / open-area figures, an exploded axonometric with that level highlighted, and renders of the key rooms.
-- The 1st floor (ground floor) contains every room of the reference Drafted.ai plan. The basement contains every room of the engineering-lab basement board (4-car garage, engineering workshop, electronics lab, server room, gym, cinema, sauna, shower, wine cellar, electrical and water tank rooms, storage, staff room, bathroom).
+- The 1st floor (ground floor) contains every room of the reference Drafted.ai plan. The basement contains every room of the engineering-lab basement board (4-car garage, engineering workshop, computer lab, server room, gym, cinema, sauna, shower, wine cellar, electrical and water tank rooms, storage, staff room, bathroom).
 - Precise CAD floor plans and staged plans, section A–A, four elevations, master site plan
 - Room-by-room breakdown, technical systems, materials and area schedule
 
@@ -32,7 +32,7 @@ node serve.js
 
 Open http://localhost:4817 for the showcase, http://localhost:4817/drawings.html for the drawings, or http://localhost:4817/bake.html to re-bake the images after changing the design.
 
-The renders are computed from the design model in the browser (three.js). They are concept visualisations, not photographs.
+The views in the drawings gallery and the showcase are rendered in Blender (Cycles); the older pictures in `images/` were computed from the same model in the browser (three.js). They are concept visualisations, not photographs.
 
 ## Blender model
 
@@ -49,7 +49,7 @@ node serve.js
    blender -b -P blender/build_scene.py
    ```
 
-3. Render the concept-board views (exterior, pool, living, kitchen, workshop, cinema, bedroom and an exploded axonometric) to `blender/renders/`. Add `--quick` for half-size previews.
+3. Render the seventeen views (exterior, pool, living, kitchen, bedroom, workshop, computer lab, cinema, arrival, lobby, family room, closet, lounge, terrace, garage, gym and an exploded axonometric) to `blender/renders/`. Add `--quick` for half-size previews.
 
    ```bash
    blender -b blender/hovli.blend -P blender/render.py
