@@ -45,8 +45,8 @@ for name, root in parts.items():
     for o in [root] + list(root.children_recursive): move_to(o, C[PART_COLL[name]])
 parts['full_B'].location.z -= B_DROP
 # the exploded axonometric: basement on the ground, then the 1st and 2nd floors lifted above it
-parts['cut_G'].location.z += 6.5
-parts['cut_F'].location.z += 9.5
+parts['cut_G'].location.z += 9.0
+parts['cut_F'].location.z += 15.0
 
 # ---------------------------------------------------------------- material helpers (Cycles, procedural, object space)
 def new_mat(name):
@@ -327,6 +327,9 @@ sun.data.angle = math.radians(2.5)
 light('studio key', 'AREA', V(-5, 70, 45), 9000.0, (1, .95, .9), 0.0, C['Studio'], None, V(25, 28, 4)).data.size = 25.0
 light('studio fill', 'AREA', V(70, 60, 25), 2500.0, (1, .95, .9), 0.0, C['Studio'], None, V(25, 28, 4)).data.size = 20.0
 
+for yy in range(24, 42, 3):   # and the pool of the exploded view
+    for xx in (20.25, 29.75): light('studio pool light', 'POINT', V(xx, yy, 9.0 - .55), 45.0, (.72, .95, 1.0), .06, C['Studio'])
+
 # ---------------------------------------------------------------- worlds: dusk sky and a dark studio
 def gradient_world(name, stops, strength=1.0, light=None):
     """A sky graded by height. With light=(colour, strength) the camera still sees the gradient but the scene is lit
@@ -466,7 +469,7 @@ cam('workshop', V(36.35, 27.15, BZ + 1.75), V(39.3, 21.6, BZ + .85), 17, exposur
 cam('lab', V(35.95, 32.6, BZ + 1.6), V(39.7, 29.7, BZ + .9), 17, exposure=.5)
 cam('cinema', V(14.75, 17.9, BZ + 1.95), V(8.4, 13.6, BZ + 1.0), 18, exposure=1.0)
 cam('bedroom', V(41.6, 45.6, 3.5 + 1.5), V(36.6, 37.6, 3.5 + .8), 18, exposure=1.2)
-cam('axo', V(-34, 98, 62), V(25, 28, 9.5), 50, ('Cutaway', 'Studio'), 'Studio', 192, (1600, 1600), 62, -.2)
+cam('axo', V(-34, 98, 62), V(25, 28, 11.5), 50, ('Cutaway', 'Studio'), 'Studio', 192, (1920, 1080), 84, .9)
 scene['shots'] = json.dumps(SHOTS)
 
 # ---------------------------------------------------------------- render settings
