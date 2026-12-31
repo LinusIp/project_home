@@ -18,7 +18,7 @@ const FLAT_ROOF = (typeof ROOF_STYLE === 'undefined' ? 'flat' : ROOF_STYLE) !== 
 const L = HX_LOOK.materials(); HX_LOOK.TX.caustic.repeat.set(2.5, 5);
 const DOT_TEX = HX_LOOK.TX.dot;
 const M = {
-  base:std(0x2c2823,.9), plinth:std(0x1d1a17,.8), cap:std(0xf1ede6,.9), conc:L.extConc, darkStone:L.darkStone, trav:L.travertine, slats:L.slats, wall:L.plaster,
+  base:std(0x2c2823,.9), plinth:std(0x1d1a17,.8), cap:std(0xa89c8d,.85), conc:L.extConc, darkStone:L.darkStone, trav:L.travertine, slats:L.slats, wall:L.lime,
   glass:L.glass, glassLit:L.glassLit, deck:L.pavers, grass:L.grass, gravel:L.gravel, tile:L.tile, water:L.water, fire:L.fire, gh:L.gh,
   blk:L.blackMatte, white:L.ceramic, stone:L.worktop, court:L.court, led:L.led, roof:L.extConc, roofTop:L.roofing,
   world:Object.assign(L.grass.clone(), {color:lin(0x7c8866)}), road:std(0x1c1b1a,.95)
@@ -29,7 +29,8 @@ HX_LOOK.MAT.grass.userData.tri &&(M.world.onBeforeCompile = L.grass.onBeforeComp
 
 /* ---------- geometry helpers (add to the current group) ---------- */
 let grp;
-function box(x1,x2,y1,y2,z1,z2,mat){ if(x2-x1<=0||y2-y1<=0||z2-z1<=0) return;
+let GHOST = false;   // set while the baked exterior stands in for the solid parts of the site
+function box(x1,x2,y1,y2,z1,z2,mat){ if(GHOST||x2-x1<=0||y2-y1<=0||z2-z1<=0) return;
   const m = new T.Mesh(new T.BoxGeometry(x2-x1, z2-z1, y2-y1), mat); m.position.copy(P((x1+x2)/2,(z1+z2)/2,(y1+y2)/2)); grp.add(m); return m; }
 function slab(outline,z1,z2,mat,holes=[]){ const sh = new T.Shape(outline.map(([x,y]) => new T.Vector2(x-CX, -(y-CY))));
   for(const h of holes) sh.holes.push(new T.Path(h.map(([x,y]) => new T.Vector2(x-CX, -(y-CY)))));
@@ -40,9 +41,10 @@ const inPoly = (x,y,pts) => { let c = false; for(let i=0,j=pts.length-1;i<pts.le
 function overhang(O, d, z1, z2, mat, led){
   for(let i=0;i<O.length;i++){ const a = O[i], b = O[(i+1)%O.length], hz = a[1]===b[1];
     const mx = (a[0]+b[0])/2, my = (a[1]+b[1])/2; let n = hz ? [0, 1] : [1, 0]; if(inPoly(mx+n[0]*.1, my+n[1]*.1, O)) n = [-n[0], -n[1]];
-    if(hz){ const x1 = Math.min(a[0],b[0])-d, x2 = Math.max(a[0],b[0])+d, y1 = n[1]>0 ? a[1] : a[1]-d, y2 = n[1]>0 ? a[1]+d : a[1]; box(x1,x2,y1,y2,z1,z2,mat);
+    const e = hz ? [Math.sign(b[0]-a[0]), 0] : [0, Math.sign(b[1]-a[1])], past = (q, k) => inPoly(q[0]+e[0]*k-n[0]*.1, q[1]+e[1]*k-n[1]*.1, O) ? 0 : d, da = past(a, -.1), db = past(b, .1), lo = (hz ? a[0] < b[0] : a[1] < b[1]);   // no overrun at inner corners
+    if(hz){ const x1 = Math.min(a[0],b[0])-(lo?da:db), x2 = Math.max(a[0],b[0])+(lo?db:da), y1 = n[1]>0 ? a[1] : a[1]-d, y2 = n[1]>0 ? a[1]+d : a[1]; box(x1,x2,y1,y2,z1,z2,mat);
       if(led){ const yy = n[1]>0 ? y2-.12 : y1+.04; box(x1+.1,x2-.1,yy,yy+.08,z1-.025,z1,M.led); } }
-    else { const y1 = Math.min(a[1],b[1])-d, y2 = Math.max(a[1],b[1])+d, x1 = n[0]>0 ? a[0] : a[0]-d, x2 = n[0]>0 ? a[0]+d : a[0]; box(x1,x2,y1,y2,z1,z2,mat);
+    else { const y1 = Math.min(a[1],b[1])-(lo?da:db), y2 = Math.max(a[1],b[1])+(lo?db:da), x1 = n[0]>0 ? a[0] : a[0]-d, x2 = n[0]>0 ? a[0]+d : a[0]; box(x1,x2,y1,y2,z1,z2,mat);
       if(led){ const xx = n[0]>0 ? x2-.12 : x1+.04; box(xx,xx+.08,y1+.1,y2-.1,z1-.025,z1,M.led); } } } }
 
 /* walls with door and window openings (same logic as the drawings). top = CUT for cutaways, FULL for the closed house.
@@ -56,12 +58,19 @@ function walls(k, {top, ext, glass, mullions, cap}){
   const ops = [];
   for(const [[x1,y1],[x2,y2]] of GLAZING[k]){ const h=y1===y2; ops.push({h,c:h?y1:x1,a:Math.min(h?x1:y1,h?x2:y2),b:Math.max(h?x1:y1,h?x2:y2),z1:0,z2:top,glass:1}); }
   for(const [[x1,y1],[x2,y2],s,hd] of WINDOWS[k]){ const h=y1===y2; ops.push({h,c:h?y1:x1,a:Math.min(h?x1:y1,h?x2:y2),b:Math.max(h?x1:y1,h?x2:y2),z1:Math.min(s,top),z2:Math.min(hd,top),glass:1}); }
+  for(const [[x1,y1],[x2,y2]] of INNER_GLASS[k]||[]){ const h=y1===y2; ops.push({h,c:h?y1:x1,a:Math.min(h?x1:y1,h?x2:y2),b:Math.max(h?x1:y1,h?x2:y2),z1:0,z2:top,glass:1}); }
   for(const [x,y,ax,w,type,hinge,sw] of DOORS[k]){ const h=ax==='h'; ops.push({h,c:h?y:x,a:h?x:y,b:(h?x:y)+w,z1:0,z2:Math.min(top, type==='piv' ? 3.0 : 2.4),door:type,hinge,sw}); }
-  for(const r of runsOf(k)){ const isExt = onOutline(k, r), t = isExt?.3:.14;
+  const runs = runsOf(k); for(const r of runs){ const isExt = onOutline(k, r), t = isExt?.3:.14;
     const mid = (r.a+r.b)/2, out = isExt && (r.h ? inPoly(mid, r.c+.2, O) : inPoly(r.c+.2, mid, O)) ? -1 : 1;
-    const W = (a,b,z1,z2) => { if(z2-z1 <= .001) return; const ea = Math.abs(a-r.a)<1e-6 ? t/2 : 0, eb = Math.abs(b-r.b)<1e-6 ? t/2 : 0;
-      if(isExt){ along(r.h,r.c+out*.1,a-ea,b+eb,z1,z2,.1,ext); along(r.h,r.c-out*.05,a,b,z1,z2,.2,M.wall); } else along(r.h,r.c,a,b,z1,z2,t,M.wall);
-      if(cap && z2>=top-1e-6) along(r.h,r.c,a-ea,b+eb,top,top+.012,t+.004,M.cap); };
+    /* where walls meet, one of them carries the corner and the other stops short: overlapping faces would bake black */
+    const joint = (e, dir) => { const v = runs.filter(q => q.h!==r.h && Math.abs(q.c-e)<1e-6 && q.a<=r.c+1e-6 && q.b>=r.c-1e-6); if(!v.length) return {cap:0, wall:0, clad:0}; const x = v.some(q => onOutline(k,q));
+      const p = r.h ? [e+dir*.2, r.c-out*.2] : [r.c-out*.2, e+dir*.2], convex = isExt && x && !inPoly(p[0], p[1], O); return {cap:x?.15:.07, wall:isExt||x?0:.07, clad:convex ? (r.h?.15:.05) : 0}; };
+    const J = [joint(r.a,-1), joint(r.b,1)], cross = r.h ? [] : runs.filter(q => q.h && q.a<=r.c+1e-6 && q.b>=r.c-1e-6 && q.c>=r.a-1e-6 && q.c<=r.b+1e-6).map(q => ({c:q.c, t:onOutline(k,q)?.15:.07}));
+    const W = (a,b,z1,z2) => { if(z2-z1 <= .001) return; const A = Math.abs(a-r.a)<1e-6 ? J[0] : {cap:0,wall:0,clad:0}, B = Math.abs(b-r.b)<1e-6 ? J[1] : {cap:0,wall:0,clad:0};
+      if(isExt){ along(r.h,r.c+out*.1,a-A.clad,b+B.clad,z1,z2,.1,ext); along(r.h,r.c-out*.05,a,b,z1,z2,.2,M.wall); }
+      else for(const [p,q] of subIv([[a-(r.h?A.wall:0), b+(r.h?B.wall:0)]], cross.filter(x => x.t<.1).map(x => [x.c-x.t, x.c+x.t]))) along(r.h,r.c,p,q,z1,z2,t,M.wall);
+      if(cap && z2>=top-1e-6) for(const [p,q] of subIv([[a-(r.h?A.cap:0), b+(r.h?B.cap:0)]], cross.map(x => [x.c-x.t, x.c+x.t]))) along(r.h,r.c,p,q,top,top+.012,t+.028,M.cap);
+      lining(k, r, a, b, z1, z2, isExt ? [[-out, .15]] : [[-1, .07], [1, .07]]); };
     const mine = ops.filter(p => p.h===r.h && Math.abs(p.c-r.c)<1e-6 && p.b>r.a+1e-6 && p.a<r.b-1e-6);
     for(const [a,b] of subIv([[r.a,r.b]], mine.map(p=>[p.a,p.b]))) W(a,b,0,top);
     for(const p of mine){ const a=Math.max(p.a,r.a), b=Math.min(p.b,r.b);
@@ -72,6 +81,10 @@ function walls(k, {top, ext, glass, mullions, cap}){
   for(const [[x1,y1],[x2,y2],t] of EXTRA_WALLS[k]||[]){ const h=y1===y2; along(h,h?y1:x1,h?x1:y1,h?x2:y2,0,top,t,M.wall); }
   for(const [[x1,y1],[x2,y2]] of BALUSTRADE[k]||[]){ const h=y1===y2; along(h,h?y1:x1,h?x1:y1,h?x2:y2,0,1.1,.03,M.glass); }
 }
+/* the finish on the room side of a wall, changing where one room ends and the next begins */
+function lining(k, r, a, b, z1, z2, sides){ for(const [s, half] of sides){ const marks = [a, b]; for(const m of levelRooms(k)) for(const [x,y,w,h] of m.r) for(const q of r.h ? [x,x+w] : [y,y+h]) if(q>a+1e-6 && q<b-1e-6) marks.push(q); marks.sort((p,q) => p-q); let from = a, last = null;
+    const flush = to => { if(last && to-from > .01) along(r.h, r.c+s*(half+.006), from, to, z1+.02, z2, .012, L[last]); };
+    for(let i=0;i<marks.length-1;i++){ if(marks[i+1]-marks[i] < 1e-6) continue; const m = (marks[i]+marks[i+1])/2, o = r.c+s*(half+.12), room = r.h ? roomAt(m,o) : roomAt(o,m), f = room ? HX_ROOMS.lining(room) : null; if(f!==last){ flush(marks[i]); from = marks[i]; last = f; } } flush(b); } }
 /* a door in its opening: slim black frame, and the leaf standing ajar the way the plan swings it */
 function doorway(k, r, p, a, b, closed){ const {h, c, z2, door, hinge, sw} = p, t = onOutline(k, r) ? .33 : .18, w = b-a; if(door==='op') return;
   for(const q of [a, b-.035]) along(h,c,q,q+.035,0,z2,t,M.blk); if(z2 < CUT-.01 || closed) along(h,c,a,b,z2-.035,z2,t,M.blk);
@@ -96,7 +109,7 @@ function curtains(k, top){ const hang = (h, c, s1, s2) => { const N = 44, pos = 
 /* the open stair: stone treads on two steel stringers, with a rail on the living side */
 function stair(top, seg){ for(let i=0;i<19;i++){ const x = 19.5+i*.29, z = (i+1)*.184; if(z < top) box(x,x+.29,12.6,14,z-.06,z,M.stone); }
   const at = (z0, lim) => { const e = Math.min(19, (lim-z0)/.184); return [19.5+e*.29, z0+e*.184]; };
-  for(const y of [12.86, 13.74]){ const [x2,z2] = at(-.02, top-.06); seg([19.5,y,-.0], [x2,y,z2], .045, M.blk, 10); }
+  for(const y of [12.86, 13.74]){ const [x2,z2] = at(-.02, top-.06); seg([19.5,y,-.0], [x2-.3,y,z2-.19], .045, M.blk, 10); }
   { const [x2,z2] = at(1.02, top-.03); seg([19.5,13.96,1.02], [x2,13.96,z2], .022, M.blk, 12); for(const o of [.35,.68]){ const [a,b] = at(o, top-.03); seg([19.5,13.96,o], [a,13.96,b], .008, L.steel, 8); }
     for(let i=0;i<19;i+=3){ const x = 19.62+i*.29, z = (i+1)*.184, zt = Math.min(top-.03, z+.92); if(z < top-.2) seg([x,13.96,z], [x,13.96,zt], .014, M.blk, 8); } } }
 /* merge every static mesh in a group by material: a level becomes a few dozen draw calls */
@@ -139,10 +152,9 @@ const VOID = [[16,10],[25,10],[25,14],[16,14]];
 const COURT = [[8,10],[42,10],[42,42],[34,42],[34,46],[8,46]], POOL_HOLE = [[19.8,21.8],[30.2,21.8],[30.2,42.2],[19.8,42.2]];
 /* 3D-only dressing the plans leave out: feature walls, lamps, pendants, art, cinema risers, a tool wall */
 const DRESS = {
-  G: [['monolith',24.5,14.95,.45,3.0,'W'], ['arc',17.75,15.25,19.05,16.25], ['pendants',32.1,34.8,13.35,3,1.6], ['pendBar',36.4,39.6,21.95,1.7],
-      ['art','N',37.1,39.3,19.07,1.0,1.75,2], ['floorLamp',40.5,26.25]],
-  B: [['riser',12.25,15,11.4,16.8,.18], ['riser',13.65,15,11.4,16.8,.36], ['slats','N',9,14.8,10.15,.1,1.95], ['peg','N',36.0,41.2,19.07,1.0,1.9]],
-  F: [['monolith',26.5,14.25,.45,3.0,'W'], ['arc',17.25,14.75,18.5,15.8], ['floorLamp',41.15,23.35]]
+  G: [['arc',17.75,15.25,19.05,16.25], ['pendants',32.1,34.8,13.35,3,1.6], ['art','N',37.1,39.3,19.082,1.0,1.75,4], ['floorLamp',40.5,26.25]],
+  B: [['riser',12.05,14.9,11.4,16.8,.18], ['riser',13.45,14.9,11.4,16.8,.36]],
+  F: [['arc',17.25,14.75,18.5,15.8], ['floorLamp',41.15,23.35]]
 };
 const riserAt = (k, it) => (DRESS[k] || []).filter(d => d[0]==='riser' && it[1]>=d[1]-1e-6 && it[1]<d[2] && it[2]>=d[3] && it[2]<d[4]).reduce((m,d) => Math.max(m, d[5]), 0);
 function finish(root){ merge(grp); const pm = HX_LOOK.poolMesh(POOLS, P); if(pm) root.add(pm); POOLS = []; LEVEL = null; }
@@ -153,7 +165,7 @@ const CUTL = {};
 function buildCut(k){ HX_LOOK.seed(SEED[k]);
   const root = new T.Group(); grp = new T.Group(); root.add(grp); root.position.y = CUT_Y[k]; LEVEL = k; POOLS = [];
   slab(k==='G' ? COURT : LEVELS[k].outline, -.9, -.02, M.plinth, k==='F' ? [VOID] : k==='G' ? [POOL_HOLE] : []);
-  walls(k, {top:CUT, ext:k==='F' ? M.trav : k==='G' ? M.darkStone : M.conc, glass:M.glass, cap:true});
+  walls(k, {top:CUT, ext:k==='F' ? M.trav : k==='G' ? M.darkStone : L.concWall, glass:M.glass, cap:true});
   for(const it of FURN[k]) furnCut(it, .02 + riserAt(k, it));
   furnCut.dress(k, .02, DRESS[k]);
   curtains(k, CUT-.02);
@@ -166,13 +178,30 @@ function buildCut(k){ HX_LOOK.seed(SEED[k]);
   roomLights(root, k, 10, 1.9, 1.0);
   CUTL[k] = {root, floors, util:{}}; root.visible = false; scene.add(root); return CUTL[k];
 }
+function poolWater(root, mat){ const w = new T.Mesh(new T.BoxGeometry(10,.05,20), mat); w.position.copy(P(25,-.12,32)); w.renderOrder = 1; root.add(w); }
+/* the same cutaway with its light computed in Blender (blender/bake_web.py): loaded after the page is up, and swapped in */
+const MODELS = '1', SMALL = innerWidth < 760, finishOf = n => /^(art|ui|tag)\d$/.test(n) ? L[n.slice(0,-1)][+n.slice(-1)] : n==='tile' ? L.tileLit : L[n] || M[n];
+async function loadCut(k){ const b = await HX_BAKED.load('cut_'+k, MODELS, finishOf, SMALL), root = new T.Group(), old = CUTL[k];
+  root.position.y = CUT_Y[k]; b.group.position.y = -CUT_Y[k]; root.add(b.group); if(k==='G') poolWater(root, L.waterClear);
+  const floors = [], unseen = new T.MeshBasicMaterial({visible:false});
+  for(const r of levelRooms(k)) for(const [x,y,w,h] of r.r){ const m = new T.Mesh(new T.BoxGeometry(w,.02,h), unseen); m.position.copy(P(x+w/2,.01,y+h/2)); m.userData.room = r;
+    const g = new T.Mesh(new T.PlaneGeometry(w-.14,h-.14).rotateX(-Math.PI/2), HILITE); g.position.copy(P(x+w/2,.05,y+h/2)); g.visible = false; g.renderOrder = 3; m.userData.glow = g; root.add(m, g); floors.push(m); }
+  CUTL[k] = {root, floors, util:{}, baked:true}; root.visible = false; scene.add(root);
+  if(old){ for(let i=anims.length-1;i>=0;i--) if(anims[i].obj===old.root) anims.splice(i,1); scene.remove(old.root); old.root.traverse(o => { if(o.geometry) o.geometry.dispose(); }); }
+  if(state.mode==='cut' && state.level===k){ applyVisibility(); applyUtility(); const r = state.hover || state.focus; state.hover = undefined; setHover(r); } }
+/* the closed house and its garden at dusk, baked in three parts; the page adds trees, land, water and glows */
+let EXT_BAKED = false;
+async function loadExterior(){ const [site, g, f] = await Promise.all(['ext_site','ext_G','ext_F'].map(p => HX_BAKED.load(p, MODELS, finishOf, SMALL)));
+  const hold = b => { const root = new T.Group(); root.add(b.group); root.visible = false; scene.add(root); return root; };
+  SITE = buildSite(true); SITE.add(site.group); scene.add(SITE); FULLL.G = {root:hold(g)}; FULLL.F = {root:hold(f)}; ROOF = new T.Group(); EXT_BAKED = true; }
+const HILITE = new T.MeshBasicMaterial({color:lin(0xffe2b8), transparent:true, opacity:.10, depthWrite:false, blending:T.AdditiveBlending});
 /* the pool court inside the U belongs to the 1st floor: deck, pool, loungers and the fire trough */
 function courtyard(root){
   for(const e of EXTERNAL.filter(e => e.id==='X.02' || e.id==='X.03')) for(const [x,y,w,h] of e.r) box(x,x+w,y,y+h,-.06,0,M.deck);
   box(20,30,22,42,-.86,-.82,M.tile); for(const [a,b,c,d] of [[19.8,20,21.8,42.2],[30,30.2,21.8,42.2],[20,30,21.8,22],[20,30,42,42.2]]) box(a,b,c,d,-.86,-.02,M.tile);
-  for(const [a,b,c,d] of [[19.55,20,21.55,42.45],[30,30.45,21.55,42.45],[19.55,30.45,21.55,22],[19.55,30.45,42,42.45]]) box(a,b,c,d,-.02,.02,M.stone);
+  for(const [a,b,c,d] of [[19.55,20,21.55,42.45],[30,30.45,21.55,42.45],[20,30,21.55,22],[20,30,42,42.45]]) box(a,b,c,d,-.02,.02,M.stone);
   const lv = LEVEL; LEVEL = null; for(const it of FURN.DECK) furnCut(it, 0); LEVEL = lv;
-  const water = new T.Mesh(new T.BoxGeometry(10,.05,20), M.water); water.position.copy(P(25,-.12,32)); root.add(water);
+  poolWater(root, M.water);
   const pl = new T.PointLight(0x7fd0dc, 1.2, 14, 2); pl.position.copy(P(25,-.6,32)); root.add(pl);
 }
 
@@ -211,7 +240,7 @@ function buildRoof(){
 
 /* ---------- the site: pool court, garden, wall, lights and the landscape beyond ---------- */
 function glowAt(x, y, h, size, mat=L.glow){ const s = new T.Sprite(mat); s.position.copy(P(x,h,y)); s.scale.set(size,size,1); grp.add(s); return s; }
-function buildSite(){ HX_LOOK.seed(SEED.site);
+function buildSite(bare=false){ HX_LOOK.seed(SEED.site); GHOST = bare;   // bare: only what the bake leaves out (trees, land, glows, water)
   const root = new T.Group(); grp = new T.Group(); root.add(grp);
   const {x0, x1, y1} = PLOT;
   // ground inside the wall: lawn, with paved forecourt, service yard and pool deck flush with the floor
@@ -219,8 +248,8 @@ function buildSite(){ HX_LOOK.seed(SEED.site);
   for(const [x,y,w,h] of [[1.5,.3,7.7,8],[9.2,1.5,21.3,7.5],[42.3,10,x1-.3-42.3,10]]) box(x,x+w,y,y+h,-.46,-.43,M.deck);
   for(const e of EXTERNAL.filter(e => e.id==='X.03' || e.id==='X.02')) for(const [x,y,w,h] of e.r) box(x,x+w,y,y+h,-.46,0,M.deck);
   box(20,30,22,42,-1.5,-1.45,M.tile); for(const [a,b,c,d] of [[19.8,20,22,42],[30,30.2,22,42],[20,30,21.8,22],[20,30,42,42.2]]) box(a,b,c,d,-1.5,-.02,M.tile);
-  for(const [a,b,c,d] of [[19.55,20,21.55,42.45],[30,30.45,21.55,42.45],[19.55,30.45,21.55,22],[19.55,30.45,42,42.45]]) box(a,b,c,d,-.02,.02,M.stone);
-  for(const it of FURN.DECK) furnCut(it, 0);
+  for(const [a,b,c,d] of [[19.55,20,21.55,42.45],[30,30.45,21.55,42.45],[20,30,21.55,22],[20,30,42,42.45]]) box(a,b,c,d,-.02,.02,M.stone);
+  if(!bare) for(const it of FURN.DECK) furnCut(it, 0);
   // garden
   const [lx,ly,lw,lh] = GARDEN.lawn, [cx,cy,cw,ch] = GARDEN.court, [hx,hy,hw,hh] = GARDEN.house, [px,py,pw,ph] = GARDEN.pit;
   box(cx,cx+cw,cy,cy+ch,-.46,-.43,M.court);
@@ -235,11 +264,12 @@ function buildSite(){ HX_LOOK.seed(SEED.site);
   for(const [a,b,c,d] of [[x0,1.8,0,.3],[9.2,x1,0,.3],[x0,x0+.3,0,y1],[x0,x1,y1-.3,y1],[x1-.3,x1,0,11.5],[x1-.3,x1,15.5,y1]]) box(a,b,c,d,-.5,PLOT.wallH-.5,M.darkStone);
   box(1.8,9.2,-.2,-.05,-.5,2.48,M.slats);
   box(17,30,3,10,3.35,3.6,M.blk); box(17.2,29.8,3.2,3.35,3.32,3.35,M.led); box(17.9,18.1,8.5,8.7,-.46,3.35,M.blk); box(28.9,29.1,8.5,8.7,-.46,3.35,M.blk);
-  for(const c of FORECOURT_CARS) furnCut(['car',...c], -.46);
+  if(!bare) for(const c of FORECOURT_CARS) furnCut(['car',...c], -.46);
   const TR = HX_LOOK.trees({P, add:m => grp.add(m)});
   for(const [x,y] of TREES) TR.broad(x, y, 1, -.5, 1);
   // landscape beyond the wall: lawn fading into the dusk, a road and a ring of trees
-  const w = new T.Mesh(new T.PlaneGeometry(1600,1600), M.world); w.rotation.x = -Math.PI/2; w.position.y = -.52; w.receiveShadow = false; w.userData.keep = 1; root.add(w);
+  { const sh = new T.Shape([[-800,-800],[800,-800],[800,800],[-800,800]].map(q => new T.Vector2(...q))), [a,b,c,d] = [x0+.2-CX, x1-.2-CX, -(y1-.2-CY), -(.2-CY)]; sh.holes.push(new T.Path([[a,c],[a,d],[b,d],[b,c]].map(q => new T.Vector2(...q))));   // open over the plot, so the pool has its depth
+    const w = new T.Mesh(new T.ShapeGeometry(sh), M.world); w.rotation.x = -Math.PI/2; w.position.y = -.52; w.receiveShadow = false; w.userData.keep = 1; root.add(w); }
   box(-80,130,-14,-6,-.515,-.5,M.road);
   for(let i=0;i<70;i++){ const a = i/70*Math.PI*2, r = 58+rnd()*40; const x = 23+Math.cos(a)*r, y = 33+Math.sin(a)*r; if(y > -17 && y < -3) continue; i%5 ? TR.fir(x, y, 9+rnd()*7, -.5) : TR.broad(x, y, 1.7+rnd()*.8, -.5, .8); }
   merge(grp);
@@ -248,9 +278,9 @@ function buildSite(){ HX_LOOK.seed(SEED.site);
   for(let y=6;y<y1-1;y+=4.5){ glowAt(x0+.9, y, .1, 1.1); glowAt(x1-.9, y, .1, 1.1); }
   for(let y=47;y<59;y+=3){ for(const x of [23.4,26.6]){ box(x-.07,x+.07,y-.07,y+.07,-.46,.2,M.blk); glowAt(x, y, .12, .9); } }
   for(const [x,y] of TREES) glowAt(x, y, .2, 2.2);
+  GHOST = false; poolWater(root, bare ? L.waterClear : M.water); if(bare) return root;
   const poolL = new T.PointLight(0x5fd3e6, 2.2, 16, 2); poolL.position.copy(P(25,-.8,32)); root.add(poolL);
   const fireL = new T.PointLight(0xff8a3c, 2.4, 9, 2); fireL.position.copy(P(px+pw/2,.2,py+ph/2)); root.add(fireL);
-  const water = new T.Mesh(new T.BoxGeometry(10,.05,20), M.water); water.position.copy(P(25,-.12,32)); root.add(water);
   return root;
 }
 
@@ -384,13 +414,21 @@ function overview(dur){
     return flyTo({target:P(23.5,1.5,33), radius:frameRadius(PLOT.h*.92), phi:.98, theta:.6}, dur); }
   const c = levelCentre(state.level), top = state.view==='top';
   flyTo({target:P(c.x,CUT_Y[state.level],c.y), radius:frameRadius(c.span*(top ? 1.04 : 1.18)), phi:top ? .001 : D3.phi, theta:top ? 0 : D3.theta}, dur); }
+/* which light is on: baked floors carry their own, and only daylight mode adds the live sun to them */
+const BAKED_EXPOSURE = 1.0, BAKED_EXT_EXPOSURE = 1.0;
+function lighting(){ const ext = state.mode==='ext', C = CUTL[state.level], baked = ext ? EXT_BAKED : !!(C && C.baked), day = !ext && state.util==='daylight', dim = !ext && state.util && !day;
+  setSun(ext ? 'dusk' : day ? state.sunMode : 'studio'); sun.castShadow = !baked || day; shadows();
+  if(window.HX_BAKED){ HX_BAKED.LIGHT.bake.value = day ? .4 : 1; HX_BAKED.LIGHT.live.value = day ? 1 : 0; }
+  if(!FX) return; if(FX.baked) FX.baked(baked);
+  const e = ext ? (baked ? BAKED_EXT_EXPOSURE : 1) : dim ? .72 : baked ? BAKED_EXPOSURE : CUT_EXPOSURE; if(FX.tone) FX.tone.uniforms.exposure.value = e; else renderer.toneMappingExposure = e; }
+renderer.shadowMap.autoUpdate = false; const shadows = () => { renderer.shadowMap.needsUpdate = true; };   // nothing here moves on its own
 function applyVisibility(){
   const ext = state.mode==='ext', k = state.level;
   SITE.visible = ext; FULLL.G.root.visible = ext; FULLL.F.root.visible = ext; ROOF.visible = ext;
   for(const key of Object.keys(CUTL)) CUTL[key].root.visible = !ext && key===k;
   sky.visible = ext; scene.background = ext ? null : BACKDROP; scene.environment = ext ? ENV.dusk : ENV.studio;
   scene.fog.near = ext ? 240 : 1e5; scene.fog.far = ext ? 900 : 2e5;
-  setSun(ext ? 'dusk' : state.util==='daylight' ? state.sunMode : 'studio');
+  lighting();
   document.querySelectorAll('.levels button').forEach(b => b.setAttribute('aria-pressed', String(!ext && b.dataset.l===k)));
   $('bExt').setAttribute('aria-pressed', String(ext && state.ext==='aerial')); $('bCourt').setAttribute('aria-pressed', String(ext && state.ext==='court'));
 }
@@ -405,7 +443,7 @@ function showLevel(k, fly=true){
 }
 const anims = [];
 function stepAnims(now){ for(let i=anims.length-1;i>=0;i--){ const a = anims[i]; a.t0 = a.t0 || now; const k = Math.min(1,(now-a.t0)/a.dur), e = 1-Math.pow(1-k,3);
-  a.obj.position.y = a.from + (a.to-a.from)*e; if(k>=1) anims.splice(i,1); } }
+  a.obj.position.y = a.from + (a.to-a.from)*e; shadows(); if(k>=1) anims.splice(i,1); } }
 
 /* ---------- utilities UI ---------- */
 function applyUtility(){
@@ -423,8 +461,7 @@ function applyUtility(){
       : `<div class="note">The basement has no windows. Staff rooms get daylight tubes; everything else is artificially lit.</div>`; }
   $('uInfo').innerHTML = html;
   $('uInfo').querySelectorAll('input[name=sun]').forEach(i => i.addEventListener('change', () => { state.sunMode = i.value; applyVisibility(); applyUtility(); }));
-  if(state.mode==='cut') setSun(state.util==='daylight' ? state.sunMode : 'studio');
-  if(FX && FX.tone) FX.tone.uniforms.exposure.value = state.mode!=='cut' ? 1 : state.util && state.util!=='daylight' ? .72 : CUT_EXPOSURE;
+  lighting();
   buildTags();
 }
 document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
@@ -452,7 +489,7 @@ const ray = new T.Raycaster(), ndc = new T.Vector2(); let downAt = null;
 function pick(e){ if(state.mode!=='cut' || !CUTL[state.level]) return null; const r = canvas.getBoundingClientRect(); ndc.set((e.clientX-r.left)/r.width*2-1, -(e.clientY-r.top)/r.height*2+1); ray.setFromCamera(ndc, camera);
   const hit = ray.intersectObjects(CUTL[state.level].floors, false)[0]; return hit ? hit.object.userData.room : null; }
 function setHover(r){ if(state.hover===r && r!==null) return; const C = CUTL[state.level];
-  if(C) for(const f of C.floors) f.material.emissiveIntensity = (f.userData.room===r || f.userData.room===state.focus) ? .16 : 0;
+  if(C) for(const f of C.floors){ const on = f.userData.room===r || f.userData.room===state.focus; if(f.userData.glow) f.userData.glow.visible = on; else f.material.emissiveIntensity = on ? .16 : 0; }
   state.hover = r; canvas.style.cursor = r ? 'pointer' : 'grab';
   if(r){ hoverTag.innerHTML = `<b>${r.n}</b><span>${fmt(area(r),1)} m²</span>`; hoverTag.style.opacity = 1; } else hoverTag.style.opacity = 0;
   document.querySelectorAll('.room').forEach(b => b.classList.toggle('on', b.dataset.id===(r||state.focus||{}).id)); renderMini(); }
@@ -467,7 +504,7 @@ function focusRoom(r, low=state.roomView){ if(state.mode!=='cut' || state.level!
 
 /* ---------- panel ---------- */
 const PHOTO = {Kitchen:'img/kit-main.jpg', Living:'img/liv-main.jpg', 'Family Room':'img/liv-tv.jpg', Dining:'img/kit-dining.jpg', 'Master Bedroom':'img/bed-main.jpg', 'Walk-in Closet':'img/bed-closet.jpg',
-  'Master Bathroom':'img/bed-vanity.jpg', Cinema:'img/cin-main.jpg', 'Engineering Workshop':'img/ws-main.jpg', 'Electronics Lab':'img/ws-test.jpg', 'Garage (4 Cars)':'img/ext-front.jpg', 'Pantry':'img/kit-pantry.jpg', 'Primary Bedroom':'img/bed-angle.jpg'};
+  'Master Bathroom':'img/bed-vanity.jpg', Cinema:'img/cin-main.jpg', 'Engineering Workshop':'img/ws-main.jpg', 'Computer Lab':'img/ws-test.jpg', 'Garage (4 Cars)':'img/ext-front.jpg', 'Pantry':'img/kit-pantry.jpg', 'Primary Bedroom':'img/bed-angle.jpg'};
 function shapeIcon(r){ const xs = r.r.flatMap(([x,,w]) => [x,x+w]), ys = r.r.flatMap(([,y,,h]) => [y,y+h]); const x0 = Math.min(...xs), y0 = Math.min(...ys), s = Math.max(Math.max(...xs)-x0, Math.max(...ys)-y0);
   return `<svg viewBox="-1 -1 ${s+2} ${s+2}" aria-hidden="true">${r.r.map(([x,y,w,h]) => `<rect x="${x-x0}" y="${y-y0}" width="${w}" height="${h}" fill="rgba(255,248,235,.08)" stroke="#c9bfae" stroke-width="${s/22}"/>`).join('')}</svg>`; }
 function renderRooms(){ const rooms = levelRooms(state.level).filter(r => r.k!=='core').slice().sort((a,b) => area(b)-area(a));
@@ -525,7 +562,7 @@ function frame(now){
   tUniform.value = now/1000; stepFlight(now); stepAnims(now);
   const canSpin = state.mode==='ext' ? state.ext==='aerial' : (state.view==='d3' && !state.focus);
   if(!flight && !REDUCE && canSpin && now-idleT > 14000){ controls.autoRotate = true; controls.autoRotateSpeed = .3; }
-  controls.update(); HX_LOOK.TX.caustic.offset.set(now*.000012, now*.000007); FX.render();
+  controls.update(); HX_LOOK.TX.caustic.offset.set(now*.000012, now*.000007); HX_LOOK.TX.ripple.offset.set(now*.000016, now*.00001); FX.render();
   const w = canvas.clientWidth, h = canvas.clientHeight;
   const boxes = []; for(const t of tags){ v3.copy(t.p); v3.y += cutY(); v3.project(camera);
     const x = (v3.x+1)/2*w - t.w/2, y = (1-v3.y)/2*h - 18 - t.h; let vis = v3.z <= 1;
@@ -540,6 +577,8 @@ const EXPORT = /[?&]export\b/.test(location.search);   // writing the model out 
 resize();
 FX = HX_LOOK.pipeline(renderer, scene, camera);
 const steps = [() => { SITE = buildSite(); scene.add(SITE); }, () => buildFull('G'), () => buildFull('F'), () => { ROOF = buildRoof(); }];
+const BAKES = !EXPORT && window.HX_BAKED && T.GLTFLoader && T.DRACOLoader;
+async function start(){ if(BAKES && location.search!=='?drawn') try { await loadExterior(); return boot(steps.length); } catch(e){ console.warn(e.message + '; drawing the exterior here instead'); } boot(0); }
 function boot(i){ if(i < steps.length){ steps[i](); return setTimeout(() => boot(i+1), 0); }
   controls.target.copy(P(23.5,1.5,32));
   camera.position.copy(controls.target).add(new T.Vector3().setFromSpherical(new T.Spherical(frameRadius(PLOT.h)*1.5, .55, -.2)));
@@ -547,12 +586,13 @@ function boot(i){ if(i < steps.length){ steps[i](); return setTimeout(() => boot
   if(!EXPORT) requestAnimationFrame(frame);
   setTimeout(() => { $('loader').classList.add('done'); overview(3); }, 200);
   setTimeout(() => { $('hint').style.opacity = 0; }, 8000);
-  for(const [k, t] of [['G',1200],['F',2200],['B',3200]]) setTimeout(() => { if(!CUTL[k]) buildCut(k); }, t); }
+  setTimeout(async () => { for(const k of ['G','F','B']){ if(BAKES && location.search!=='?drawn') try { await loadCut(k); continue; } catch(e){ console.warn(e.message + '; drawing it here instead'); }
+    if(!CUTL[k]) buildCut(k); await new Promise(r => setTimeout(r, 300)); } window.HX_EXPLORER.ready = true; }, 900); }
 /* the built model, for blender/gltf-export.js (explore.html?export writes the villa out for Blender) */
 window.HX_EXPLORER = {scene, CUTL, FULLL, CUT_Y, buildCut, buildFull, state, showLevel, showExterior, focusRoom, renderer, camera, get FX(){ return FX; }, get SITE(){ return SITE; }, get ROOF(){ return ROOF; },
   /* stand still at a plan point: used by blender/shots.js to photograph the page */
   view(x, y, h, radius, phi, theta){ flight = null; anims.length = 0; for(const k of Object.keys(CUTL)) CUTL[k].root.position.y = CUT_Y[k]; controls.autoRotate = false; idleT = performance.now() + 1e9; controls.target.copy(P(x,h,y));
     camera.position.copy(controls.target).add(new T.Vector3().setFromSpherical(new T.Spherical(radius, phi, theta))); camera.lookAt(controls.target); controls.update(); }};
 if(EXPORT){ const s = document.createElement('script'); s.src = 'blender/gltf-export.js'; document.body.appendChild(s); }
-boot(0);
+start();
 })();

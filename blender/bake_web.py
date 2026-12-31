@@ -21,7 +21,7 @@ ex = json.load(open(os.path.join(HERE, 'villa-extras.json'), encoding='utf-8'))
 scene = bpy.context.scene; layer = bpy.context.view_layer
 CUT = part.startswith('cut_')
 ROOTS = {'ext_site': ('site', 'roof'), 'ext_G': ('full_G',), 'ext_F': ('full_F',)}.get(part, (part,))
-GLOW = {'led', 'shade', 'bulb', 'fire', 'ledGreen', 'ledBlue', 'headlamp', 'taillamp', 'screen', 'img_film', 'img_flame'}   # shine by themselves
+GLOW = {'amber', 'holo', 'img_ui0', 'img_ui1', 'img_ui2', 'img_tag0', 'img_tag1', 'led', 'shade', 'bulb', 'fire', 'ledGreen', 'ledBlue', 'headlamp', 'taillamp', 'screen', 'img_film', 'img_flame'}   # shine by themselves
 GLASS = {'glass', 'glassLit', 'gh'}
 LEAVES = {'olea', 'leafA', 'leafB', 'fir'}
 SKIP = {'water', 'img_flame'}                                                                     # the page draws these itself
@@ -59,17 +59,17 @@ def light(kind, loc, energy, color, radius=.05, spot=None):
 if CUT:
     lv = part[-1]; Z = {'G': 0.0, 'F': 3.5, 'B': 0.0}[lv]
     w = bpy.data.worlds.new('Bake dome'); nt = w.node_tree; bg = next(n for n in nt.nodes if n.type == 'BACKGROUND')
-    bg.inputs['Color'].default_value = (1.0, .90, .78, 1); bg.inputs['Strength'].default_value = .30; scene.world = w
-    sun = light('SUN', V(0, 64, 75), 1.15, (1.0, .87, .72)); sun.data.angle = math.radians(16); sun.rotation_euler = (V(25, 28, 0) - sun.location).to_track_quat('-Z', 'Y').to_euler()
+    bg.inputs['Color'].default_value = (1.0, .90, .78, 1); bg.inputs['Strength'].default_value = .13; scene.world = w
+    sun = light('SUN', V(0, 64, 75), .55, (1.0, .87, .72)); sun.data.angle = math.radians(16); sun.rotation_euler = (V(25, 28, 0) - sun.location).to_track_quat('-Z', 'Y').to_euler()
     for pl in ex['pools']:
         if pl['part'] != part: continue
         x, y, h = pl['p']; i = pl['c'][0]
-        if h - Z < .2 and i <= .105: light('SPOT', V(x, y, Z + 2.75), 75.0 if i > .08 else 50.0, (1, .76, .52), .06, (math.radians(92), .85))
+        if h - Z < .2 and i <= .105: light('SPOT', V(x, y, Z + 2.75), 34.0 if i > .08 else 24.0, (1, .76, .52), .06, (math.radians(92), .85))
     for g in ex['glows']:
-        if g['part'] == part: x, y, h = g['p']; light('POINT', V(x, y, h), 34.0 if g['s'] >= .6 else 16.0, (1, .68, .40), .05)
+        if g['part'] == part: x, y, h = g['p']; light('POINT', V(x, y, h), 30.0 if g['s'] >= .6 else 13.0, (1, .68, .40), .05)
     if lv == 'G':
         for yy in range(24, 42, 3):
-            for xx in (20.25, 29.75): light('POINT', V(xx, yy, -.55), 60.0, (.72, .95, 1.0), .06)
+            for xx in (20.25, 29.75): light('POINT', V(xx, yy, -.55), 26.0, (.72, .95, 1.0), .06)
 
 # ---------------------------------------------------------------- sort the meshes and get them ready
 def only(objs, active=None):

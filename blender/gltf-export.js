@@ -22,7 +22,7 @@ function plain(m){ // a light copy of each material: its name, colour and finish
   if(mats.has(m)) return mats.get(m);
   const c = new T.MeshStandardMaterial({name:m.name || 'unnamed', color:m.color ? m.color.clone() : new T.Color(1, 1, 1), roughness:m.roughness ?? .8, metalness:m.metalness ?? 0});
   if(m.emissive){ c.emissive = m.emissive.clone(); c.emissiveIntensity = m.emissiveIntensity; }
-  if(/^(art\d|film|flame)$/.test(m.name) && m.map) c.map = m.map;
+  if(/^(art\d|ui\d|tag\d|board|film|flame)$/.test(m.name) && m.map) c.map = m.map;
   mats.set(m, c); return c; }
 const out = new T.Scene(), extras = {pools:[], glows:[], rooms:ROOMS.map(r => ({id:r.id, lvl:r.lvl, n:r.n, k:r.k, r:r.r})),
   levels:Object.fromEntries(Object.entries(LEVELS).map(([k, v]) => [k, {outline:v.outline}])), trees:TREES, plot:PLOT, external:EXTERNAL, garden:GARDEN};

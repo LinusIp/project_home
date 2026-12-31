@@ -26,7 +26,7 @@ const ring = (u, C, half) => [...half.map(([v, z]) => [u, C + v, z]), ...half.sl
 /* ---------- a long, low estate car; u runs nose to tail ---------- */
 function car(x, y, w, d, z){
   const along = w > d, L = along ? w : d, W = along ? d : w, F = frame(x, y, w, d, along ? 'W' : 'N'), C = W / 2, hw = W / 2 - .03;
-  const paint = [MAT.carA, MAT.carB, MAT.carC][Math.round(x * 3 + y) % 3], u = t => t * L, s = [z];
+  const paint = [MAT.carA, MAT.carB, MAT.carC][Math.round((x * 2 + y) / 2.7) % 3], u = t => t * L, s = [z];
   const body = [[.004, .78, .32, .60, .00], [.02, .90, .25, .68, .01], [.07, .97, .20, .75, .02], [.18, 1, .19, .82, .035], [.29, 1, .19, .90, .03], [.45, 1, .19, .93, .01], [.70, 1, .19, .95, .01], [.86, .99, .21, .96, .01], [.955, .95, .26, .93, .01], [.99, .87, .32, .86, .00], [.998, .80, .38, .78, .00]];
   loft(F, body.map(([t, k, b, tp, cr]) => { const q = hw * k; return ring(u(t), C, [[0, s[0] + b], [q * .84, s[0] + b], [q * .97, s[0] + b + .09], [q, s[0] + b + (tp - b) * .52], [q * .985, s[0] + tp - .10], [q * .93, s[0] + tp - .015], [q * .6, s[0] + tp + cr * .7], [0, s[0] + tp + cr]]); }), paint);
   const cabin = [[.275, .86, .80, .915, .93], [.40, .90, .73, .92, 1.33], [.48, .905, .72, .93, 1.41], [.62, .905, .72, .94, 1.43], [.78, .895, .71, .95, 1.39], [.90, .87, .70, .95, 1.27], [.955, .84, .76, .94, .99]];
@@ -82,7 +82,7 @@ function equip(x, y, w, d, l, z){
   if(l === 'PUMP'){ rb(x + .08, x + w - .08, y + .1, y + d - .1, z, z + .1, MAT.blackMatte, .01); seg([...on(.18), z + .36], [...on(A * .62), z + .36], .2, MAT.machine, 26); seg([...on(A * .62), z + .36], [...on(A - .16), z + .36], .16, MAT.blackMatte, 24); cyl(...on(A * .3), .13, .13, z + .5, z + .72, MAT.smoked, 24); cyl(...on(A * .3), .15, .15, z + .72, z + .76, MAT.steel, 24); return; }
   if(l === 'UV'){ rb(x + .1, x + w - .1, y + d * .2, y + d * .8, z, z + .5, MAT.chest, .01); for(const h of [.72, 1.12]){ seg([...on(.1), z + h], [...on(A - .1), z + h], .13, MAT.steel, 26); for(const t of [.14, A - .18]) seg([...on(t), z + h], [...on(t + .05), z + h], .165, MAT.metal, 26); } return; }
   if(l === 'CL'){ for(const t of [.3, .7]){ const p = on(A * t); cyl(...p, .23, .23, z, z + .78, MAT.ceramic, 28); for(const h of [.2, .55]) cyl(...p, .24, .24, z + h, z + h + .03, MAT.ceramic, 28); cyl(...p, .1, .1, z + .78, z + .84, MAT.red, 18); } return; }
-  if(l && l.startsWith('EV')){ at(F, 0, .06, 0, W, z + .3, z + 1.7, MAT.cabinet, .01); for(const v of [W * .2, W * .5]){ at(F, .06, .2, v - .16, v + .16, z + .95, z + 1.5, MAT.ceramic, .04); at(F, .2, .205, v - .05, v + .05, z + 1.36, z + 1.4, MAT.ledGreen, 0); } at(F, 0, D, W * .72, W, z + .5, z + .9, MAT.steel, .01); return; }
+  if(l && l.startsWith('EV')){ for(const v of [W * .14, W * .5]){ at(F, .1, .34, v - .16, v + .16, z, z + 1.45, MAT.cabinet, .03); at(F, .34, .4, v - .12, v + .12, z + .8, z + 1.38, MAT.ceramic, .03); at(F, .4, .405, v - .05, v + .05, z + 1.26, z + 1.3, MAT.ledGreen, 0); } at(F, 0, D, W * .72, W, z + .5, z + .9, MAT.steel, .01); return; }
   cabinets(F, z, l === 'UPS' || l === 'BMS' ? 1.8 : 1.95, MAT.equip); }
 function sandFilter(x, y, r, z){ drum(x, y, r, z, r > .3 ? 1.15 : .95, r > .3 ? MAT.genset : MAT.machine); if(r > .3){ seg([x + r * .5, y, z + 1.32], [x + r * 1.15, y, z + 1.32], .04, MAT.copper, 10); seg([x + r * 1.15, y, z + .2], [x + r * 1.15, y, z + 1.32], .04, MAT.copper, 10); } }
 

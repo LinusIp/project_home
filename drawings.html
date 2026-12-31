@@ -390,16 +390,17 @@ td{color:var(--ink-2)} td:first-child{color:var(--ink);font-weight:500;white-spa
       </div>
     </div>
     <div class="sys">
-      <div><span class="lbl">02 · Server room B.04</span><h3>Cooling, UPS and fire safety</h3></div>
+      <div><span class="lbl">02 · Computer lab B.03 and server room B.04</span><h3>AI rack, cooling, UPS and fire safety</h3></div>
       <div class="body">
-        <p>The network, security recording and AV sources all live here, so the room is built to keep running when everything else fails.</p>
+        <p>The network, security recording and AV sources live in the server room, so it is built to keep running when everything else fails. The computer lab beside it, behind glass, holds the DGX Station and one Vera Rubin NVL72 rack.</p>
         <div class="spec">
           <div><b>Cooling</b>In-row precision units, N+1, holding 22 °C ± 1 and 45 % RH, independent of the house chilled water.</div>
           <div><b>Power</b>A 10 kVA online double-conversion UPS gives about 30 minutes at full load while the generator takes over.</div>
           <div><b>Fire</b>Aspirating smoke detection triggers a clean-agent gas release. No water is used and the walls are 2-hour rated.</div>
           <div><b>Cabling</b>Overhead ladder tray keeps copper and fibre apart. Fibre and Cat 6A run to a rack on each floor.</div>
           <div><b>Monitoring</b>Leak detection, door access and temperature alarms report to the building management system and your phone.</div>
-          <div><b>Next door</b>The electronics lab B.03 sits beside it, and spares live in storage B.12.</div>
+          <div><b>AI rack</b>A Vera Rubin NVL72 rack (48U, 72 GPUs) draws up to about 240 kW. It needs its own utility supply and dry coolers and shuts down when the grid fails: the 250 kVA generator carries the house, not the rack.</div>
+          <div><b>Heat</b>A coolant distribution unit passes the rack's heat to the pool and hot water first, then to the dry coolers.</div>
         </div>
       </div>
     </div>
@@ -517,7 +518,7 @@ td{color:var(--ink-2)} td:first-child{color:var(--ink);font-weight:500;white-spa
     + boardFloor('B',[['c10','GARAGE — 4 CARS'],['c11','ENGINEERING WORKSHOP'],['c12','CINEMA ROOM'],['c13','GYM']]);
   $('dwgSite').innerHTML = sitePlanSVG();
   const NOTES = {
-    B:['Every room of the engineering-lab basement board is here: 4-car garage, engineering workshop, electronics lab, server room, gym, cinema, sauna, shower, wine cellar, electrical and water tank rooms, storage, staff room and bathroom.','The service corridor runs under the terrace and connects every basement room without passing a family space.','The ramp is at most 20 % with transitions, and heated.'],
+    B:['Every room of the engineering-lab basement board is here: 4-car garage, engineering workshop, computer lab, server room, gym, cinema, sauna, shower, wine cellar, electrical and water tank rooms, storage, staff room and bathroom.','The service corridor runs under the terrace and connects every basement room without passing a family space.','The ramp is at most 20 % with transitions, and heated.'],
     G:['Every room from the reference plan is here: garage, office, den, living, dining, kitchen, nook, sunroom, family room, six bedrooms, three bathrooms, seven closets, storage and the primary suite, plus a pantry.','Bedrooms line the west wing, the family rooms and primary suite fill the east wing, and the den and sunroom are glass pavilions at the pool corners.','All courtyard glass pockets fully into the walls, and the floor continues to the deck at ±0.00.'],
     F:['Five en-suite bedrooms, including the master suite that cantilevers 4 m.','The lobby void and floating stair connect the two floors.','Galleries along both wings overlook the pool under the roof overhangs.']
   };

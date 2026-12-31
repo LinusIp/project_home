@@ -102,6 +102,7 @@ function symbol(it, mode){
     case 'mat': { const [,x,y,w,h]=it; return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${cad?'none':'#6b7074'}" stroke="${INK}" stroke-width=".35" ${NSS} stroke-dasharray="2 1.5"/>`; }
     case 'car': { const [,x,y,w,h]=it; return g(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx=".6" ${F('#a4a8ac')}/>` + (w>h ? R(x+1.3,y+.2,1.9,h-.4,cad?WHITE:'#6d7378',.25) : R(x+.2,y+1.3,w-.4,1.9,cad?WHITE:'#6d7378',.25))); }
     case 'equip': { const [,x,y,w,h,l]=it; return R(x,y,w,h,'#b7bcc0') + (cad? Lx(x,y,x+w,y+h,.25):'') + (l? tx(x+w/2,y+h/2+.1,l,{size:Math.min(.28,w/(l.length*.62)),cls:'m',fill:INK}):''); }
+    case 'stage': { const [,x,y,r,l]=it; return g(C(x,y,r,'#c9ccce')+`<circle cx="${x}" cy="${y}" r="${r*.55}" fill="none" stroke="${INK}" stroke-width=".35" ${NSS} stroke-dasharray="3 2"/>`+[-1,1].map(q=>C(x+q*(r+.32),y,.24,'#e0b04a')).join('')) + tx(x,y+.08,l,{size:.2,cls:'m',fill:INK}); }
     case 'rack': { const [,x,y,w,h]=it; return R(x,y,w,h,'#2b2e31') + Lx(x,y,x+w,y+h,.3) + Lx(x+w,y,x,y+h,.3); }
     case 'filter': { const [,x,y,r]=it; return C(x,y,r,'#b7bcc0') + `<circle cx="${x}" cy="${y}" r="${r*.4}" fill="none" stroke="${INK}" stroke-width=".35" ${NSS}/>`; }
     case 'wd': { const [,x,y]=it; return R(x,y,.65,.6,'#ffffff') + `<circle cx="${x+.325}" cy="${y+.3}" r=".2" fill="none" stroke="${cad?INK:'#6f6c66'}" stroke-width=".4" ${NSS}/>`; }
@@ -176,6 +177,7 @@ function planCAD(k, staged=false, opts={}){
   for(const [[x1,y1],[x2,y2],t] of EXTRA_WALLS[k]||[]) s += wallRect(y1===y2,y1===y2?y1:x1,y1===y2?x1:y1,y1===y2?x2:y2,t);
   s += `<polygon points="${L.outline.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${INK}" stroke-width=".3" stroke-linejoin="miter"/>`;
   for(const [[x1,y1],[x2,y2]] of GLAZING[k]){ const h=y1===y2, c=h?y1:x1, a=h?Math.min(x1,x2):Math.min(y1,y2), b=h?Math.max(x1,x2):Math.max(y1,y2); s += eraseRect(h,c,a,b,.4,bg) + glassSym(h,c,a,b); }
+  for(const [[x1,y1],[x2,y2]] of INNER_GLASS[k]||[]) s += eraseRect(true,y1,x1,x2,.4,bg) + glassSym(true,y1,x1,x2);
   for(const [[x1,y1],[x2,y2],sill] of WINDOWS[k]){ const h=y1===y2, c=h?y1:x1, a=h?x1:y1, b=h?x2:y2; s += sill>=1.8 ? glassSym(h,c,a,b,{dash:true}) : eraseRect(h,c,a,b,.4,bg) + glassSym(h,c,a,b); }
   for(const [[x1,y1],[x2,y2]] of (BALUSTRADE[k]||[])) s += ln(x1,y1,x2,y2,.5) + (y1===y2? ln(x1,y1+.08,x2,y2+.08,.5) : ln(x1+.08,y1,x2+.08,y2,.5));
   for(const d of DOORS[k]) s += doorSym(d,bg);

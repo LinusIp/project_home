@@ -64,6 +64,7 @@ def put(node, name, val):
     if isinstance(val, bpy.types.NodeSocket): node.id_data.links.new(val, s)
     else: s.default_value = val
 
+def hx(v): return tuple(((c / 255) / 12.92 if c / 255 <= .04045 else ((c / 255 + .055) / 1.055) ** 2.4) for c in (v >> 16 & 255, v >> 8 & 255, v & 255))
 def rgba(c): return (c[0], c[1], c[2], 1.0)
 
 def tex_coord(nt, scale=(1, 1, 1), rot=(0, 0, 0)):
@@ -158,7 +159,7 @@ def cladding(name, a, b, joint, w, h, rough, offset=0.0, pits=False, vertical=Tr
 
 # walls, structure, outside
 m, nt, p = simple('plaster', (.80, .77, .72), .9); put(p, 'Normal', bump(nt, noise(nt, tex_coord(nt), 25, 3), .05, .004))
-m, nt, p = simple('cap', (.86, .84, .80), .9)
+m, nt, p = simple('cap', (.39, .33, .27), .85)
 m, nt, p = simple('extConc', (.42, .41, .39), .85); v = tex_coord(nt); put(p, 'Base Color', mix(nt, (.42, .41, .39), (.33, .32, .3), noise(nt, v, 3, 6))); put(p, 'Normal', bump(nt, noise(nt, v, 30, 4), .1))
 cladding('darkStone', (.055, .05, .046), (.075, .07, .064), (.02, .02, .02), 1.2, .6, .5)
 cladding('travertine', (.58, .51, .41), (.66, .59, .48), (.33, .29, .24), 1.2, .6, .7, .5, pits=True)
@@ -180,7 +181,7 @@ stone('porcelain', (.56, .53, .49), (.72, .70, .67), .12, .015, (1.2, 1.2), (.32
 stone('porcelainDark', (.12, .115, .11), (.24, .23, .22), .22, .012, (1.2, 1.2), (.05, .05, .05))
 stone('marble', (.58, .59, .59), (.82, .82, .80), .2, .02, (.6, .6), (.35, .35, .35))
 stone('stone', (.62, .58, .52), (.7, .66, .6), .4, .01, (1.2, .6, .5), (.4, .37, .33))
-stone('worktop', (.80, .79, .76), (.45, .44, .42), .12, .008)
+stone('worktop', (.40, .35, .30), (.24, .2, .17), .12, .008)
 stone('nero', (.03, .029, .027), (.55, .53, .5), .1, .006)
 m, nt, p = simple('concrete', (.40, .40, .39), .45); v = tex_coord(nt); put(p, 'Base Color', mix(nt, (.42, .42, .41), (.33, .33, .32), noise(nt, v, 1.5, 6)))
 wood('oak', (.33, .2, .1), (.45, .3, .16), .38, 45, (2.0, .2))
@@ -201,16 +202,24 @@ t, fac = brick(nt, v, .025, .025, (.68, .66, .62), (.68, .66, .62), (.05, .05, .
 m, nt, p = simple('pot', (.6, .58, .55), .8); put(p, 'Normal', bump(nt, noise(nt, tex_coord(nt), 40, 3), .2))
 simple('potDark', (.12, .115, .11), .7)
 # fabrics
-for n, c in (('linen', (.80, .78, .74)), ('duvet', (.72, .69, .64)), ('sofa', (.48, .44, .39)), ('sofaLight', (.6, .56, .5)), ('charcoal', (.055, .055, .06)),
+for n, c in (('linen', (.62, .57, .51)), ('duvet', (.46, .41, .36)), ('sofa', (.48, .44, .39)), ('sofaLight', (.6, .56, .5)), ('charcoal', (.055, .055, .06)),
              ('olive', (.22, .24, .15)), ('rust', (.42, .17, .08)), ('cinema', (.03, .032, .036)), ('greyFab', (.16, .15, .14)), ('taupe', (.26, .22, .18))):
     fabric(n, c)
-fabric('boucle', (.70, .66, .58), .8, 90); fabric('boucleDark', (.16, .15, .135), .6, 90)
-fabric('rug', (.62, .58, .52), .4, 120); fabric('rugDark', (.12, .11, .1), .4, 120); fabric('carpet', (.025, .025, .03), .4, 200); fabric('curtain', (.58, .52, .44), .3, 160)
+fabric('boucle', (.44, .38, .32), .8, 90); fabric('boucleDark', (.16, .15, .135), .6, 90)
+fabric('rug', (.62, .58, .52), .4, 120); fabric('rugDark', (.12, .11, .1), .4, 120); fabric('carpet', (.025, .025, .03), .4, 200); fabric('curtain', hx(0x6a5d51), .3, 160)
 for n, c in (('olea', (.10, .13, .07)), ('leafA', (.06, .11, .035)), ('leafB', (.09, .14, .05))):
     m, nt, p = simple(n, c, .55, **{'Subsurface Weight': .15})
 simple('fir', (.035, .06, .025), .7)
 m, nt, p = simple('bark', (.10, .08, .065), .9); put(p, 'Normal', bump(nt, noise(nt, tex_coord(nt, (8, 8, 1)), 6, 4), .6, .01))
+# rooms after the reference pictures (explore-rooms.js)
+simple('lime', hx(0x92867a), .92); simple('limeDark', hx(0x73685e), .92)
+wood('timber', hx(0x3b2f25), hx(0x4b3d31), .48, 40); wood('timberFlat', hx(0x4b3c2f), hx(0x5e4c3c), .45, 50); wood('oakDark', hx(0x574a3e), hx(0x6c5e50), .36, 45, (2.0, .2)); wood('slatsDark', hx(0x3d2b20), hx(0x4f3a2c), .6, 60, (2.4, .06)); wood('cedar', hx(0x7d5535), hx(0x9a6d45), .6, 60, (2.4, .06)); wood('cedarLight', hx(0x94714d), hx(0xb08a60), .6, 50)
+stone('stoneWall', hx(0x5c5148), hx(0x9a8c7c), .32, .012, (1.2, .6, 0.0), (.02, .016, .012)); stone('stoneFloor', hx(0x685c52), hx(0xa39484), .13, .012, (1.2, .6, 0.0), (.02, .016, .012))
+simple('concWall', hx(0x746b61), .85); simple('concPol', hx(0x5f584f), .18); simple('acoustic', hx(0x33302c), .8); simple('pegDark', hx(0x45413c), .6); simple('raised', hx(0x3e3a37), .28); simple('rubber', hx(0x2a2827), .95)
+simple('graphite', hx(0x343433), .42, .4); simple('robotY', hx(0xd4951b), .34); simple('bottle', hx(0x232c1c), .1); simple('champagne', hx(0xbfa473), .28, .9); simple('goldMesh', hx(0xa8894f), .4, .8)
+for n, v in (('linenTaupe', 0x8d8175), ('throwBrown', 0x4a3d35), ('graphiteFab', 0x363331)): fabric(n, hx(v))
 # light sources
+emissive('amber', (1.0, .55, .15), 3.0); emissive('holo', (1.0, .6, .2), 9.0)
 emissive('led', (1.0, .72, .42), 14.0); emissive('bulb', (1.0, .8, .55), 30.0); emissive('fire', (1.0, .42, .1), 22.0)
 emissive('ledBlue', (.6, .75, 1.0), 4.0); emissive('ledGreen', (.3, .9, .45), 3.0); emissive('headlamp', (1.0, .9, .75), 1.5); emissive('taillamp', (.9, .06, .03), .8)
 m, nt, p = simple('shade', (.95, .88, .76), .9, **{'Transmission Weight': .6}); put(p, 'Emission Color', rgba((1, .74, .45))); put(p, 'Emission Strength', 2.5)
@@ -236,10 +245,10 @@ for o in bpy.data.objects:
         if not src: continue
         base = src.name.split('.')[0]
         if base.startswith('floor_'): base = base[6:]
-        if base in ('art0', 'art1', 'art2', 'art3', 'film', 'flame'):
+        if base in ('film', 'flame', 'board') or (base[:-1] in ('art', 'ui', 'tag') and base[-1].isdigit()):
             key = base
             if key not in cache:
-                cache[key] = image_mat(src, 'img_' + key, emission={'film': 2.0, 'flame': 25.0}.get(key, 0.0), alpha=key == 'flame')
+                cache[key] = image_mat(src, 'img_' + key, emission={'film': 2.2, 'flame': 25.0, 'ui': 2.5, 'tag': 1.5}.get(key.rstrip('0123456789'), 0.0), alpha=key == 'flame')
             slot.material = cache[key]
         elif base in LIB:
             slot.material = LIB[base]

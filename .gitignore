@@ -5,3 +5,4 @@ blender/*.blend
 blender/*.blend1
 blender/renders/*-quick.png
 blender/renders/*.png
+images/zz-*
