@@ -79,6 +79,7 @@ function furn(it, z){ const t=it[0];
     case 'fire': B(it[1],it[2],it[3],it[4],0,.07,M.fire); return;
     case 'equip': B(it[1],it[2],it[3],it[4],0,1.9,M.equip); return;
     case 'rack': B(it[1],it[2],it[3],it[4],0,2.0,M.blk); return;
+    case 'stage': { const [,x,y,r]=it, m=new T.Mesh(new T.CylinderGeometry(r,r,.14,40),M.blk); m.position.copy(P(x,z+.07,y)); grp.add(m); const e=new T.Mesh(new T.CylinderGeometry(.36,.3,1.3,28),M.equip); e.rotation.z=Math.PI/2; e.position.copy(P(x,z+.95,y)); e.castShadow=true; grp.add(e); return; }
     case 'treadmill': B(it[1],it[2],it[3],it[4],0,.35,M.blk); return;
     case 'screen': B(it[1],it[2],it[3],it[4],.4,2.8,M.white); return;
     case 'wd': B(it[1],it[2],.65,.6,0,.85,M.white); return;
