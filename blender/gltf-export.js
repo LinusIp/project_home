@@ -31,7 +31,7 @@ for(const [name, root, dy] of PARTS){ root.updateMatrixWorld(true); const g = ne
   root.traverse(o => {
     if(o.isInstancedMesh && o.material.name === 'pool'){ for(let i = 0; i < o.count; i++){ o.getMatrixAt(i, m4); m4.premultiply(o.matrixWorld); m4.decompose(v, q, s3); o.getColorAt(i, col);
         extras.pools.push({part:name, p:plan(v.setY(v.y + dy)), r:+(s3.x / 2).toFixed(3), c:[+col.r.toFixed(4), +col.g.toFixed(4), +col.b.toFixed(4)]}); } return; }
-    if(o.isSprite){ o.getWorldPosition(v); extras.glows.push({part:name, p:plan(v.setY(v.y + dy)), s:+o.scale.x.toFixed(3), strong:o.material.name === 'glow'}); return; }
+    if(o.isSprite){ o.getWorldPosition(v); extras.glows.push({part:name, p:plan(v.setY(v.y + dy)), s:+(o.userData.size || o.scale.x).toFixed(3), strong:o.material.name === 'glow'}); return; }
     if(!o.isMesh || o.isInstancedMesh || !o.material || o.material.isShaderMaterial || SKIP.has(o.material.name) || (name === 'site' && OUTSIDE.has(o.material.name))) return;
     const m = new T.Mesh(o.geometry, plain(o.material)); m.name = name + ':' + o.material.name;
     o.matrixWorld.decompose(m.position, m.quaternion, m.scale); m.position.y += dy; g.add(m); n++; });

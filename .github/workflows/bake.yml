@@ -55,7 +55,7 @@ jobs:
         with: {path: '~/blender', key: '${{ env.BLENDER }}', fail-on-cache-miss: true}
       - run: |
           sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0 > /dev/null
-          SIZE=$(jq .size blender/bake.json); SAMPLES=$(jq .samples blender/bake.json)
+          SIZE=$(jq '.sizes["${{ matrix.part }}"] // .size' blender/bake.json); SAMPLES=$(jq .samples blender/bake.json)
           ~/blender/blender -b blender/hovli.blend --python-exit-code 1 -P blender/bake_web.py -- ${{ matrix.part }} --size $SIZE --samples $SAMPLES --out models 2>&1 | grep -v "^Fra:\|INFO: Blender create"
           test -s models/${{ matrix.part }}.glb
       - uses: actions/upload-artifact@v4

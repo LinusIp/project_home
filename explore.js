@@ -21,7 +21,7 @@ const M = {
   base:std(0x2c2823,.9), plinth:std(0x1d1a17,.8), cap:std(0xa89c8d,.85), conc:L.extConc, darkStone:L.darkStone, trav:L.travertine, slats:L.slats, wall:L.lime,
   glass:L.glass, glassLit:L.glassLit, deck:L.pavers, grass:L.grass, gravel:L.gravel, tile:L.tile, water:L.water, fire:L.fire, gh:L.gh,
   blk:L.blackMatte, white:L.ceramic, stone:L.worktop, court:L.court, led:L.led, roof:L.extConc, roofTop:L.roofing,
-  world:Object.assign(L.grass.clone(), {color:lin(0x7c8866)}), road:std(0x1c1b1a,.95)
+  world:Object.assign(L.grass.clone(), {color:lin(0x7c8866)}), road:std(0x332f2b,.95)
 };
 for(const [k, m] of Object.entries(M)) if(!m.name) m.name = k;
 M.world.name = 'world';   // a clone of the lawn; the export leaves the landscape to Blender
@@ -44,7 +44,7 @@ function overhang(O, d, z1, z2, mat, led){
     const e = hz ? [Math.sign(b[0]-a[0]), 0] : [0, Math.sign(b[1]-a[1])], past = (q, k) => inPoly(q[0]+e[0]*k-n[0]*.1, q[1]+e[1]*k-n[1]*.1, O) ? 0 : d, da = past(a, -.1), db = past(b, .1), lo = (hz ? a[0] < b[0] : a[1] < b[1]);   // no overrun at inner corners
     if(hz){ const x1 = Math.min(a[0],b[0])-(lo?da:db), x2 = Math.max(a[0],b[0])+(lo?db:da), y1 = n[1]>0 ? a[1] : a[1]-d, y2 = n[1]>0 ? a[1]+d : a[1]; box(x1,x2,y1,y2,z1,z2,mat);
       if(led){ const yy = n[1]>0 ? y2-.12 : y1+.04; box(x1+.1,x2-.1,yy,yy+.08,z1-.025,z1,M.led); } }
-    else { const y1 = Math.min(a[1],b[1])-(lo?da:db), y2 = Math.max(a[1],b[1])+(lo?db:da), x1 = n[0]>0 ? a[0] : a[0]-d, x2 = n[0]>0 ? a[0]+d : a[0]; box(x1,x2,y1,y2,z1,z2,mat);
+    else { const y1 = Math.min(a[1],b[1])-(lo?da:db), y2 = Math.max(a[1],b[1])+(lo?db:da), x1 = n[0]>0 ? a[0] : a[0]-d, x2 = n[0]>0 ? a[0]+d : a[0]; box(x1,x2,y1+d,y2-d,z1,z2,mat);   // the runs along x own the corners
       if(led){ const xx = n[0]>0 ? x2-.12 : x1+.04; box(xx,xx+.08,y1+.1,y2-.1,z1-.025,z1,M.led); } } } }
 
 /* walls with door and window openings (same logic as the drawings). top = CUT for cutaways, FULL for the closed house.
@@ -181,7 +181,7 @@ function buildCut(k){ HX_LOOK.seed(SEED[k]);
 function poolWater(root, mat){ const w = new T.Mesh(new T.BoxGeometry(10,.05,20), mat); w.position.copy(P(25,-.12,32)); w.renderOrder = 1; root.add(w); }
 /* the same cutaway with its light computed in Blender (blender/bake_web.py): loaded after the page is up, and swapped in */
 const MODELS = '1', SMALL = innerWidth < 760, finishOf = n => /^(art|ui|tag)\d$/.test(n) ? L[n.slice(0,-1)][+n.slice(-1)] : n==='tile' ? L.tileLit : L[n] || M[n];
-async function loadCut(k){ const b = await HX_BAKED.load('cut_'+k, MODELS, finishOf, SMALL), root = new T.Group(), old = CUTL[k];
+async function loadCut(k){ const b = await HX_BAKED.load('cut_'+k, MODELS, n => finishOf(n==='glass' ? 'glassCut' : n), SMALL), root = new T.Group(), old = CUTL[k];
   root.position.y = CUT_Y[k]; b.group.position.y = -CUT_Y[k]; root.add(b.group); if(k==='G') poolWater(root, L.waterClear);
   const floors = [], unseen = new T.MeshBasicMaterial({visible:false});
   for(const r of levelRooms(k)) for(const [x,y,w,h] of r.r){ const m = new T.Mesh(new T.BoxGeometry(w,.02,h), unseen); m.position.copy(P(x+w/2,.01,y+h/2)); m.userData.room = r;
@@ -191,7 +191,7 @@ async function loadCut(k){ const b = await HX_BAKED.load('cut_'+k, MODELS, finis
   if(state.mode==='cut' && state.level===k){ applyVisibility(); applyUtility(); const r = state.hover || state.focus; state.hover = undefined; setHover(r); } }
 /* the closed house and its garden at dusk, baked in three parts; the page adds trees, land, water and glows */
 let EXT_BAKED = false;
-async function loadExterior(){ const [site, g, f] = await Promise.all(['ext_site','ext_G','ext_F'].map(p => HX_BAKED.load(p, MODELS, finishOf, SMALL)));
+async function loadExterior(){ const [site, g, f] = await Promise.all(['ext_site','ext_G','ext_F'].map(p => HX_BAKED.load(p, MODELS, n => finishOf(n==='glassLit' && p!=='ext_site' ? 'glassClear' : n), SMALL)));
   const hold = b => { const root = new T.Group(); root.add(b.group); root.visible = false; scene.add(root); return root; };
   SITE = buildSite(true); SITE.add(site.group); scene.add(SITE); FULLL.G = {root:hold(g)}; FULLL.F = {root:hold(f)}; ROOF = new T.Group(); EXT_BAKED = true; }
 const HILITE = new T.MeshBasicMaterial({color:lin(0xffe2b8), transparent:true, opacity:.10, depthWrite:false, blending:T.AdditiveBlending});
@@ -218,7 +218,7 @@ function buildFull(k){ HX_LOOK.seed(SEED[k]);
   if(k==='G'){ stair(FULL-.05, furnFull.seg);
     slab(LEVELS.G.outline, FULL, 3.48, M.roof, [VOID]); slab(LEVELS.G.outline, 3.48, 3.495, M.roofTop, [VOID]); overhang(LEVELS.G.outline, .9, 3.22, 3.5, M.roof, true);
     for(const [a,b,c,d] of [[16.4,33.6,19.2,19.3],[16.2,16.3,24.4,45.6]]) box(a,b,c,d,3.06,3.1,M.led); }
-  if(k==='F'){ box(31,34,37,46,-.25,0,M.deck); box(31,31.03,37,46,0,1.1,M.glass); box(31,34,45.97,46,0,1.1,M.glass); }
+  if(k==='F'){ box(31,34,37,46,-.2,.02,M.deck); box(31,31.03,37,46,0,1.1,M.glass); box(31,34,45.97,46,0,1.1,M.glass); }
   downlights(k); finish(root);
   roomLights(root, k, 7, 2.6, 1.15);
   FULLL[k] = {root}; root.visible = false; scene.add(root); return FULLL[k];
@@ -238,8 +238,14 @@ function buildRoof(){
   merge(grp); root.visible = false; scene.add(root); return root;
 }
 
+/* the wood around the plot: a few trees, planted many times over */
+function forest(root){ const keep = grp, spots = [[],[],[],[],[]]; for(let i=0;i<560;i++){ const a = rnd()*Math.PI*2, r = 46+Math.pow(rnd(),1.1)*150, x = 23+Math.cos(a)*r*1.05, y = 33+Math.sin(a)*r; if((y>-19 && y<-2) || (x>-6 && x<52 && y>-6 && y<74)) continue; spots[i%5].push([x, y, .75+rnd()*.6, rnd()*6.28]); }
+  spots.forEach((list, i) => { grp = new T.Group(); const t = HX_LOOK.trees({P, add:m => grp.add(m)}); i<4 ? t.fir(CX, CY, 9+i*2.2, 0) : t.broad(CX, CY, 2.1, 0, 1.2); merge(grp);
+    for(const m of grp.children){ const im = new T.InstancedMesh(m.geometry, m.material, list.length), o = new T.Object3D(); list.forEach(([x,y,k,q], j) => { o.position.copy(P(x,-.55,y)); o.rotation.y = q; o.scale.setScalar(k); o.updateMatrix(); im.setMatrixAt(j, o.matrix); }); im.frustumCulled = false; im.castShadow = false; root.add(im); } }); grp = keep; }
+
 /* ---------- the site: pool court, garden, wall, lights and the landscape beyond ---------- */
-function glowAt(x, y, h, size, mat=L.glow){ const s = new T.Sprite(mat); s.position.copy(P(x,h,y)); s.scale.set(size,size,1); grp.add(s); return s; }
+function glowAt(x, y, h, size, mat=L.glowSoft){ const s = new T.Sprite(mat); s.position.copy(P(x,h,y)); s.scale.set(size*GLOW,size*GLOW,1); s.userData.size = size; grp.add(s); return s; }
+const GLOW = .45;
 function buildSite(bare=false){ HX_LOOK.seed(SEED.site); GHOST = bare;   // bare: only what the bake leaves out (trees, land, glows, water)
   const root = new T.Group(); grp = new T.Group(); root.add(grp);
   const {x0, x1, y1} = PLOT;
@@ -266,12 +272,14 @@ function buildSite(bare=false){ HX_LOOK.seed(SEED.site); GHOST = bare;   // bare
   box(17,30,3,10,3.35,3.6,M.blk); box(17.2,29.8,3.2,3.35,3.32,3.35,M.led); box(17.9,18.1,8.5,8.7,-.46,3.35,M.blk); box(28.9,29.1,8.5,8.7,-.46,3.35,M.blk);
   if(!bare) for(const c of FORECOURT_CARS) furnCut(['car',...c], -.46);
   const TR = HX_LOOK.trees({P, add:m => grp.add(m)});
-  for(const [x,y] of TREES) TR.broad(x, y, 1, -.5, 1);
+  for(const [x,y] of TREES) TR.broad(x, y, 1.35+rnd()*.3, -.5, 1.7);
+  for(let t=0;t<2*(PLOT.w+PLOT.h);t+=1.9){ const [x,y] = t<PLOT.w ? [x0+t,1.0] : t<PLOT.w+PLOT.h ? [x1-1.0,t-PLOT.w] : t<2*PLOT.w+PLOT.h ? [x1-(t-PLOT.w-PLOT.h),y1-1.0] : [x0+1.0,2*(PLOT.w+PLOT.h)-t];   // planting along the inside of the wall
+    if((y<2 && x<31) || (x>x1-2 && y>9 && y<21) || x>x1-1 || x<x0+1-.01 || y>y1-1+.01) continue; TR.bush(x, y, -.5, .5+rnd()*.32); }
   // landscape beyond the wall: lawn fading into the dusk, a road and a ring of trees
   { const sh = new T.Shape([[-800,-800],[800,-800],[800,800],[-800,800]].map(q => new T.Vector2(...q))), [a,b,c,d] = [x0+.2-CX, x1-.2-CX, -(y1-.2-CY), -(.2-CY)]; sh.holes.push(new T.Path([[a,c],[a,d],[b,d],[b,c]].map(q => new T.Vector2(...q))));   // open over the plot, so the pool has its depth
     const w = new T.Mesh(new T.ShapeGeometry(sh), M.world); w.rotation.x = -Math.PI/2; w.position.y = -.52; w.receiveShadow = false; w.userData.keep = 1; root.add(w); }
   box(-80,130,-14,-6,-.515,-.5,M.road);
-  for(let i=0;i<70;i++){ const a = i/70*Math.PI*2, r = 58+rnd()*40; const x = 23+Math.cos(a)*r, y = 33+Math.sin(a)*r; if(y > -17 && y < -3) continue; i%5 ? TR.fir(x, y, 9+rnd()*7, -.5) : TR.broad(x, y, 1.7+rnd()*.8, -.5, .8); }
+  forest(root);
   merge(grp);
   // garden lights: wall washers, path bollards, tree uplights, pool and fire
   for(let x=4;x<x1-1;x+=4.5){ glowAt(x, .9, .1, 1.1); glowAt(x, y1-.9, .1, 1.1); }
@@ -415,7 +423,7 @@ function overview(dur){
   const c = levelCentre(state.level), top = state.view==='top';
   flyTo({target:P(c.x,CUT_Y[state.level],c.y), radius:frameRadius(c.span*(top ? 1.04 : 1.18)), phi:top ? .001 : D3.phi, theta:top ? 0 : D3.theta}, dur); }
 /* which light is on: baked floors carry their own, and only daylight mode adds the live sun to them */
-const BAKED_EXPOSURE = 1.0, BAKED_EXT_EXPOSURE = 1.0;
+const BAKED_EXPOSURE = 1.15, BAKED_EXT_EXPOSURE = 1.0;
 function lighting(){ const ext = state.mode==='ext', C = CUTL[state.level], baked = ext ? EXT_BAKED : !!(C && C.baked), day = !ext && state.util==='daylight', dim = !ext && state.util && !day;
   setSun(ext ? 'dusk' : day ? state.sunMode : 'studio'); sun.castShadow = !baked || day; shadows();
   if(window.HX_BAKED){ HX_BAKED.LIGHT.bake.value = day ? .4 : 1; HX_BAKED.LIGHT.live.value = day ? 1 : 0; }

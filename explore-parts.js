@@ -113,8 +113,8 @@ window.HX_TREES = function({P, add, MAT, rr, rnd}){
       H.cloud(e[0], e[1], e[2] + .15 * sc, .78 * sc, Math.round(85 * dense), .13 * Math.sqrt(sc), .72, i % 2 ? A : B); }
     H.cloud(x, y, z + 3.5 * sc, .8 * sc, Math.round(80 * dense), .13 * Math.sqrt(sc), .7, A); H.cards(A, MAT.leafA); H.cards(B, MAT.leafB); }
   /* a fir: whorls of drooping boughs, each a pair of long cards */
-  function fir(x, y, h = 10, z = 0){ limb([x, y, z - .1], [x, y, z + h * .97], h * .018, .02, MAT.bark); const L = []; const c = P(x, z, y), tiers = 13;
-    for(let i = 0; i < tiers; i++){ const t = i / tiers, zz = h * (.12 + .84 * t), len = h * .2 * Math.pow(1 - t, .85) + .25, n = Math.round(12 - 6 * t); for(let j = 0; j < n; j++){ const a = j / n * 6.283 + i * .7 + rr(-.18, .18), l = len * rr(.8, 1.15), dx = Math.cos(a), dz = Math.sin(a), dr = .38 + .25 * (1 - t);
+  function fir(x, y, h = 10, z = 0){ limb([x, y, z - .1], [x, y, z + h * .97], h * .018, .02, MAT.bark); const L = []; const c = P(x, z, y), tiers = 20;
+    for(let i = 0; i < tiers; i++){ const t = i / tiers, zz = h * (.12 + .84 * t), len = h * .2 * Math.pow(1 - t, .85) + .25, n = Math.round(10 - 4 * t); for(let j = 0; j < n; j++){ const a = j / n * 6.283 + i * .7 + rr(-.18, .18), l = len * rr(.8, 1.15), dx = Math.cos(a), dz = Math.sin(a), dr = .55 + .25 * (1 - t);
         for(const tilt of [-.5, .5]){ const w = l * .2, bx = -dz * w, bz = dx * w, by = tilt * w; L.push([c.x + dx * l * .5, c.y + zz - l * dr * .5, c.z + dz * l * .5, dx * l * .52, -l * dr * .5, dz * l * .52, bx, by, bz, dx * .7, .7, dz * .7]); } } }
     L.push([c.x, c.y + h * .96, c.z, 0, h * .06, 0, .09, 0, .09, 0, 1, 0]); H.cards(L, MAT.fir); }
   const bush = (x, y, z, r) => { H.cards(H.cloud(x, y, z + r * .7, r, Math.round(120 * r), .09, .8), rnd() < .5 ? MAT.leafA : MAT.leafB); };

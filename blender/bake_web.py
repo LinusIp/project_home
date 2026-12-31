@@ -23,8 +23,9 @@ CUT = part.startswith('cut_')
 ROOTS = {'ext_site': ('site', 'roof'), 'ext_G': ('full_G',), 'ext_F': ('full_F',)}.get(part, (part,))
 GLOW = {'amber', 'holo', 'img_ui0', 'img_ui1', 'img_ui2', 'img_tag0', 'img_tag1', 'led', 'shade', 'bulb', 'fire', 'ledGreen', 'ledBlue', 'headlamp', 'taillamp', 'screen', 'img_film', 'img_flame'}   # shine by themselves
 GLASS = {'glass', 'glassLit', 'gh'}
+LIVE = {'road'}                                                                                    # lit by the page, like the land around it
 LEAVES = {'olea', 'leafA', 'leafB', 'fir'}
-SKIP = {'water', 'img_flame'}                                                                     # the page draws these itself
+SKIP = {'water'}                                                                                  # the page draws this itself
 t0 = time.time()
 def log(*a): print('[bake %s %4ds]' % (part, time.time() - t0), *a, flush=True)
 def V(x, y, h=0.0): return Vector((x - 25.0, 28.0 - y, h))
@@ -50,6 +51,22 @@ for m in bpy.data.materials:
         for n in m.node_tree.nodes:
             if n.type == 'BSDF_PRINCIPLED' and 'Subsurface Weight' in n.inputs: n.inputs['Subsurface Weight'].default_value = 0
 
+for m in bpy.data.materials:                                                                        # metal has no diffuse light to store, so it is baked as if painted
+    for n in (m.node_tree.nodes if m.node_tree else ()):
+        if n.type == 'BSDF_PRINCIPLED':
+            s = n.inputs['Metallic']
+            for l in list(s.links): m.node_tree.links.remove(l)
+            s.default_value = 0
+if not CUT:                                                                                        # a warm dusk: no violet or blue from the sky, and calmer pool lamps
+    for n in scene.world.node_tree.nodes:
+        if n.type == 'VALTORGB':
+            for e in n.color_ramp.elements:
+                r, g, b, a = e.color; k = .3 * r + .59 * g + .11 * b
+                if b > .8 * r: e.color = (k * 1.12, k * .98, k * .86, 1)
+                elif b > .4 * r: e.color = (r, g * 1.1, b * .8, 1)
+    for o in bpy.data.objects:
+        if o.type == 'LIGHT' and o.name.startswith('pool light'): o.data.energy *= .38
+
 # ---------------------------------------------------------------- light for a cutaway: no ceiling, so a dim warm dome, one soft key, and the room lights
 def light(kind, loc, energy, color, radius=.05, spot=None):
     ld = bpy.data.lights.new('bake light', kind); ld.energy = energy; ld.color = color
@@ -69,7 +86,7 @@ if CUT:
         if g['part'] == part: x, y, h = g['p']; light('POINT', V(x, y, h), 30.0 if g['s'] >= .6 else 13.0, (1, .68, .40), .05)
     if lv == 'G':
         for yy in range(24, 42, 3):
-            for xx in (20.25, 29.75): light('POINT', V(xx, yy, -.55), 26.0, (.72, .95, 1.0), .06)
+            for xx in (20.25, 29.75): light('POINT', V(xx, yy, -.55), 15.0, (.72, .95, 1.0), .06)
 
 # ---------------------------------------------------------------- sort the meshes and get them ready
 def only(objs, active=None):
@@ -82,9 +99,9 @@ def flatten(objs):
         if o.data.users > 1: o.data = o.data.copy()
         o.data.transform(o.matrix_world); o.matrix_world.identity()
 targets = [o for o in targets if fin(o) not in SKIP]; flatten(targets)
-opaque = [o for o in targets if fin(o) not in GLOW | GLASS | LEAVES]
+opaque = [o for o in targets if fin(o) not in GLOW | GLASS | LEAVES | LIVE]
 leaves = [o for o in targets if fin(o) in LEAVES]
-rest = [o for o in targets if fin(o) in GLOW | GLASS]
+rest = [o for o in targets if fin(o) in GLOW | GLASS | LIVE]
 for o in opaque + rest:
     if not fin(o).startswith('img_'):
         while o.data.uv_layers: o.data.uv_layers.remove(o.data.uv_layers[0])
